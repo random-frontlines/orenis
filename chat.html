@@ -23,6 +23,41 @@
 </head>
 <body>
 <div class="app">
+  <div class="vapor-bg" aria-hidden="true">
+    <div class="vapor-wash w1"></div>
+    <div class="vapor-wash w2"></div>
+    <div class="vapor-wash w3"></div>
+    <div class="vapor-dots"></div>
+    <svg class="vapor-ribbon" viewBox="0 0 1200 900" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="vr-grad" x1="160" y1="780" x2="1140" y2="180" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#6C63FF" stop-opacity="0"/>
+          <stop offset="28%" stop-color="#6C63FF" stop-opacity="0.46"/>
+          <stop offset="60%" stop-color="#D45BC0" stop-opacity="0.38"/>
+          <stop offset="86%" stop-color="#FF8A78" stop-opacity="0.26"/>
+          <stop offset="100%" stop-color="#FF8A78" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="vr-grad2" x1="120" y1="140" x2="1080" y2="760" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FF8A78" stop-opacity="0"/>
+          <stop offset="40%" stop-color="#D45BC0" stop-opacity="0.22"/>
+          <stop offset="76%" stop-color="#6C63FF" stop-opacity="0.26"/>
+          <stop offset="100%" stop-color="#6C63FF" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="vr-core" x1="200" y1="760" x2="1100" y2="200" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+          <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="vr-blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="900">
+          <feGaussianBlur stdDeviation="24"/>
+        </filter>
+      </defs>
+      <path class="r-tube t-echo" pathLength="1" d="M 80 180 C 380 40, 760 520, 1140 680" stroke="url(#vr-grad2)" stroke-width="110" stroke-linecap="round" filter="url(#vr-blur)"/>
+      <path class="r-tube t-main" pathLength="1" d="M 160 790 C 440 500, 730 150, 1160 220" stroke="url(#vr-grad)" stroke-width="165" stroke-linecap="round" filter="url(#vr-blur)"/>
+      <path class="r-tube t-core" pathLength="1" d="M 160 790 C 440 500, 730 150, 1160 220" stroke="url(#vr-core)" stroke-width="44" stroke-linecap="round" filter="url(#vr-blur)"/>
+    </svg>
+    <div class="vapor-veil"></div>
+  </div>
   <aside id="side" class="side">
     <div class="brand"><span data-bloom="24"></span>Orenis</div>
     <button id="newChat" class="item mt-2"><svg class="icon" data-i="plus" viewBox="0 0 24 24"></svg><span data-t="newChat">New chat</span><kbd id="kNew" class="kbd" aria-hidden="true"></kbd></button>
@@ -52,6 +87,10 @@
       <main id="feed" class="feed" aria-live="polite"></main>
       <div class="dock"><button id="jump" class="jump" hidden data-ta="down" aria-label="Scroll to bottom"><svg class="icon" data-i="down" viewBox="0 0 24 24"></svg></button><div class="wrap">
         <div class="composer">
+          <button id="expandBtn" type="button" class="expand-btn" hidden aria-label="Expand composer" title="Expand">
+            <svg class="ic-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <svg class="ic-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+          </button>
           <div id="slash" class="slash" role="listbox" aria-label="Skills" hidden></div>
           <div id="tray" class="tray"></div>
           <textarea id="input" rows="1" maxlength="8000" data-tp="ph" placeholder="Ask Orenis anything, or type / for skills" aria-label="Message" aria-controls="slash" aria-autocomplete="list"></textarea>
@@ -73,7 +112,7 @@
   <div id="cvMount"></div>
 </div>
 
-<div id="drop" class="drop" data-t="drop">Drop files to attach</div><div id="toast" class="toast" role="status"></div><div id="ctx" class="ctx" hidden></div>
+<div id="drop" class="drop" data-t="drop">Drop files to attach</div><div id="toast" class="toast" role="status"></div><div id="composerScrim" class="composer-scrim" hidden></div><div id="ctx" class="ctx" hidden></div>
 
 <dialog id="setModal" class="card set" closedby="any" aria-labelledby="setT">
   <div class="flex items-center justify-between"><h2 id="setT" class="m-0 text-xl font-semibold" data-t="settings">Settings</h2><button id="closeGear" class="ibtn" aria-label="Close"><svg class="icon" data-i="x" viewBox="0 0 24 24"></svg></button></div>
