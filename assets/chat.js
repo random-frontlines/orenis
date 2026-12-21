@@ -103,7 +103,28 @@ const isText = f => f.type.startsWith("text/") || TEXTEXT.test(f.name);
 const feed = $("#feed"), nearBottom = () => feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
 const scroll = (force = true) => { if (force || nearBottom()) feed.scrollTo({ top: feed.scrollHeight, behavior: "smooth" }); }; // streaming never yanks you away from what you're reading
 feed.addEventListener("scroll", () => { $("#jump").hidden = nearBottom(); });
-const setEmpty = b => $("#stage").classList.toggle("empty", b);
+const setEmpty = b => {
+  const stage = $("#stage"), app = document.querySelector(".app"), dock = stage?.querySelector(".dock");
+  const prevEmpty = stage.classList.contains("empty");
+  if (prevEmpty === b) { app?.classList.toggle("is-chatting", !b); return; }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const beforeTop = dock && !reduce ? dock.getBoundingClientRect().top : null;
+  stage.classList.toggle("empty", b);
+  app?.classList.toggle("is-chatting", !b);
+  if (beforeTop !== null && dock) {
+    const delta = beforeTop - dock.getBoundingClientRect().top;
+    if (Math.abs(delta) > 4) {
+      dock.style.transition = "none";
+      dock.style.transform = `translate3d(0, ${delta.toFixed(1)}px, 0)`;
+      dock.getBoundingClientRect(); // force reflow
+      dock.style.transition = "transform .76s cubic-bezier(.16, 1, .3, 1)";
+      dock.style.transform = "translate3d(0, 0, 0)";
+      const clear = () => { dock.style.transition = ""; dock.style.transform = ""; dock.removeEventListener("transitionend", clear); };
+      dock.addEventListener("transitionend", clear);
+      setTimeout(clear, 820);
+    }
+  }
+};
 const setTitle = t => { $("#title").textContent = t; document.title = (t && t !== "Orenis" ? t + " · " : "") + "Orenis"; };
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast(T("copied", "Copied")); return true; } catch { const a = el("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); toast(T("copied", "Copied")); return true; } }
 DOMPurify.addHook("afterSanitizeAttributes", n => { if (n.tagName === "A") { n.target = "_blank"; n.rel = "noopener noreferrer"; } });
@@ -284,12 +305,272 @@ function renderModesList() {
   const box = $("#modeList"); box.innerHTML = ""; const c = customModes(); if (!c.length) box.append(emptyState(T("modesEmptyT", "No custom modes yet"), T("modesEmptyD", "Design a mode for a job you do often."), T("createMode", "Create a mode"), () => $("#mName").focus()));
   c.forEach((m, i) => { const r = el("div", "fact"), d = el("button"); d.append(svg("x")); d.setAttribute("aria-label", T("del", "Delete")); d.onclick = () => { const a = customModes(); a.splice(i, 1); ls("orenis_modes", JSON.stringify(a)); if (curMode === m.id) setMode("general"); renderModesList(); if ($("#stage").classList.contains("empty")) welcome(); }; r.append(el("span", "", m.name), d); box.append(r); });
 }
+function makeSquishy(node) {
+  node.classList.add("squish-logo");
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", "Orenis");
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Damped spring state (translation + volume-preserving stretch)
+  let x = 0, y = 0, vx = 0, vy = 0;
+  let tx = 0, ty = 0;
+  let sx = 1, sy = 1, vsx = 0, vsy = 0;
+  let dragging = false, startX = 0, startY = 0, pid = null, raf = 0, last = 0;
+
+  const apply = () => {
+    const tilt = Math.max(-6, Math.min(6, x * 0.22));
+    node.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+  };
+
+  const tick = now => {
+    const dt = Math.min(0.032, (now - (last || now)) / 1000 || 0.016);
+    last = now;
+    // Soft rubbery spring when dragging; bouncier natural spring on release
+    const kPos = dragging ? 260 : 175;
+    const dPos = dragging ? 24 : 11.5;
+    const kScale = dragging ? 220 : 190;
+    const dScale = dragging ? 20 : 10.5;
+
+    vx += ((tx - x) * kPos - vx * dPos) * dt;
+    vy += ((ty - y) * kPos - vy * dPos) * dt;
+    x += vx * dt;
+    y += vy * dt;
+
+    // Gentle area-preserving stretch from current displacement
+    const dist = Math.hypot(x, y);
+    const stretch = dragging
+      ? 1 + Math.min(dist / 160, 0.09)
+      : 1;
+    const targetSX = dragging ? (Math.abs(x) >= Math.abs(y) ? stretch : 1 / stretch) : 1;
+    const targetSY = dragging ? (Math.abs(y) > Math.abs(x) ? stretch : 1 / stretch) : 1;
+
+    vsx += ((targetSX - sx) * kScale - vsx * dScale) * dt;
+    vsy += ((targetSY - sy) * kScale - vsy * dScale) * dt;
+    sx += vsx * dt;
+    sy += vsy * dt;
+
+    apply();
+
+    const settled = !dragging
+      && Math.hypot(x, y) < 0.08 && Math.hypot(vx, vy) < 0.25
+      && Math.abs(sx - 1) < 0.002 && Math.abs(sy - 1) < 0.002
+      && Math.abs(vsx) < 0.01 && Math.abs(vsy) < 0.01;
+    if (settled) {
+      x = y = vx = vy = vsx = vsy = 0;
+      sx = sy = 1;
+      node.style.transform = "";
+      raf = 0;
+      last = 0;
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  };
+
+  const wake = () => { if (!raf && !reduce()) { last = 0; raf = requestAnimationFrame(tick); } };
+
+  node.addEventListener("pointerdown", e => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragging = true;
+    pid = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    node.classList.add("dragging");
+    try { node.setPointerCapture(pid); } catch {}
+    // Tiny initial tactile press-squish
+    sx = 1.05; sy = 0.95;
+    wake();
+  });
+
+  node.addEventListener("pointermove", e => {
+    if (!dragging || e.pointerId !== pid) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    const dist = Math.hypot(dx, dy);
+    const maxPull = 18;
+    const pull = Math.tanh(dist / 64) * maxPull;
+    const angle = Math.atan2(dy, dx);
+    tx = dist > 0.5 ? Math.cos(angle) * pull : 0;
+    ty = dist > 0.5 ? Math.sin(angle) * pull : 0;
+    wake();
+  });
+
+  const end = e => {
+    if (!dragging || (pid !== null && e.pointerId !== pid)) return;
+    try { node.releasePointerCapture(pid); } catch {}
+    pid = null;
+    dragging = false;
+    tx = 0;
+    ty = 0;
+    node.classList.remove("dragging");
+    wake();
+  };
+
+  node.addEventListener("pointerup", end);
+  node.addEventListener("pointercancel", end);
+  node.addEventListener("lostpointercapture", () => {
+    if (dragging) { dragging = false; tx = ty = 0; node.classList.remove("dragging"); wake(); }
+  });
+}
+const GREETINGS = {
+  en: [
+    "What are we building today?",
+    "Ready when you are, {n}.",
+    "Let's turn a spark into something real.",
+    "What's on your mind?",
+    "Fresh page, fresh ideas.",
+    "Where should we start?",
+    "Think out loud—I'm listening.",
+    "One small prompt can go a long way."
+  ],
+  ko: [
+    "오늘은 어떤 걸 만들어 볼까요?",
+    "준비되셨다면 시작해 볼까요, {n}님?",
+    "무슨 생각이 떠오르셨나요?",
+    "새 대화, 새로운 영감.",
+    "어디서부터 시작해 볼까요?",
+    "편하게 말해 주세요, 듣고 있어요.",
+    "작은 질문 하나가 큰 시작이 되죠.",
+    "오늘의 아이디어를 함께 다듬어 볼까요?"
+  ],
+  es: [
+    "¿Qué creamos hoy?",
+    "Listo cuando tú lo estés, {n}.",
+    "¿Qué tienes en mente?",
+    "Página en blanco, ideas nuevas.",
+    "¿Por dónde empezamos?",
+    "Piensa en voz alta, te escucho.",
+    "Una buena idea empieza con una frase.",
+    "Vamos a darle forma a tu idea."
+  ]
+};
+let _lastGreetIdx = -1;
+let _writeRaf = 0;
+
+function pickGreeting() {
+  const pool = GREETINGS[lang] || GREETINGS.en;
+  let idx = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && idx === _lastGreetIdx) idx = (idx + 1) % pool.length;
+  _lastGreetIdx = idx;
+  const name = (ls("orenis_name") || "").trim();
+  let line = pool[idx];
+  if (name) line = line.replaceAll("{n}", name);
+  else line = line.replace(/,\s*\{n\}님?/, "").replace(/\s*\{n\}/, "");
+  return line;
+}
+
+function runLogoWriteIntro(logo, greet) {
+  if (_writeRaf) { cancelAnimationFrame(_writeRaf); _writeRaf = 0; }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) {
+    logo.style.transform = "";
+    greet.style.clipPath = "inset(0 0 0 0%)";
+    greet.style.opacity = "1";
+    makeSquishy(logo);
+    return;
+  }
+
+  let aborted = false;
+  const abort = () => {
+    aborted = true;
+    if (_writeRaf) { cancelAnimationFrame(_writeRaf); _writeRaf = 0; }
+    logo.style.opacity = "1";
+    logo.style.transform = "";
+    greet.style.clipPath = "inset(0 0 0 0%)";
+    greet.style.opacity = "1";
+    makeSquishy(logo);
+  };
+  logo.addEventListener("pointerdown", abort, { once: true });
+
+  requestAnimationFrame(() => {
+    if (aborted || !logo.isConnected || !greet.isConnected) return;
+    const lRect = logo.getBoundingClientRect();
+    const gRect = greet.getBoundingClientRect();
+    if (!lRect.width || !gRect.width) { abort(); return; }
+
+    const startX = (gRect.right - (lRect.left + lRect.width / 2)) + 10;
+    const endX = (gRect.left - (lRect.left + lRect.width / 2)) - 10;
+    const lineY = (gRect.top + gRect.height / 2) - (lRect.top + lRect.height / 2);
+
+    greet.style.opacity = "1";
+    greet.style.clipPath = "inset(0 0 0 100%)";
+    logo.style.opacity = "0";
+    logo.style.transform = "translate3d(0px, 0px, 0) scale(0.92)";
+
+    const t0 = performance.now();
+    const D_CENTER = 260;   // Beat 0: appear softly in the center (0, 0)
+    const D_TORIGHT = 380;  // Beat 1: glide center -> right edge of greeting
+    const D_WRITE = 1040;   // Beat 2: glide right -> left writing the greeting
+    const D_BACK = 620;     // Beat 3: smooth parabolic arc back to center above greeting
+    const easeOutExpo = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const step = now => {
+      if (aborted || !logo.isConnected || !greet.isConnected) { _writeRaf = 0; return; }
+      const elapsed = now - t0;
+
+      if (elapsed < D_CENTER) {
+        const p = easeOutExpo(elapsed / D_CENTER);
+        logo.style.opacity = p.toFixed(3);
+        const s = 0.88 + 0.12 * p;
+        logo.style.transform = `translate3d(0px, 0px, 0) scale(${s.toFixed(3)})`;
+        greet.style.clipPath = "inset(0 0 0 100%)";
+      } else if (elapsed < D_CENTER + D_TORIGHT) {
+        const p = easeInOutCubic((elapsed - D_CENTER) / D_TORIGHT);
+        const x = startX * p;
+        const y = lineY * p - Math.sin(p * Math.PI) * 14;
+        const s = 1 - 0.10 * p;
+        const rot = -14 * p;
+        logo.style.opacity = "1";
+        logo.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+        greet.style.clipPath = "inset(0 0 0 100%)";
+      } else if (elapsed < D_CENTER + D_TORIGHT + D_WRITE) {
+        const p = easeInOutCubic((elapsed - D_CENTER - D_TORIGHT) / D_WRITE);
+        const x = startX + (endX - startX) * p;
+        const bob = Math.sin(p * Math.PI * 5) * 2.2;
+        const rot = -14 + Math.sin(p * Math.PI * 6) * 4;
+        logo.style.opacity = "1";
+        logo.style.transform = `translate3d(${x.toFixed(1)}px, ${(lineY + bob).toFixed(1)}px, 0) scale(0.90) rotate(${rot.toFixed(1)}deg)`;
+        const leftClip = Math.max(0, (1 - p) * 100);
+        greet.style.clipPath = `inset(0 0 0 ${leftClip.toFixed(2)}%)`;
+      } else if (elapsed < D_CENTER + D_TORIGHT + D_WRITE + D_BACK) {
+        const raw = (elapsed - D_CENTER - D_TORIGHT - D_WRITE) / D_BACK;
+        const p = easeOutExpo(raw);
+        greet.style.clipPath = "inset(0 0 0 0%)";
+        const x = endX * (1 - p);
+        const arcLift = Math.sin(raw * Math.PI) * 18;
+        const y = lineY * (1 - p) - arcLift;
+        const s = 0.90 + 0.10 * p;
+        const rot = -14 * (1 - p);
+        logo.style.opacity = "1";
+        logo.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+      } else {
+        logo.style.opacity = "1";
+        logo.style.transform = "";
+        greet.style.clipPath = "inset(0 0 0 0%)";
+        logo.removeEventListener("pointerdown", abort);
+        _writeRaf = 0;
+        makeSquishy(logo);
+        return;
+      }
+      _writeRaf = requestAnimationFrame(step);
+    };
+    _writeRaf = requestAnimationFrame(step);
+  });
+}
+
 function welcome() {
-  feed.innerHTML = ""; const w = el("div", "hello pop");
-  w.append(bloom(44), el("h2", "", ls("orenis_name") ? T("hello", "Hello, {n}", { n: ls("orenis_name") }) : T("hello", "Hello, {n}", { n: "" }).replace(/,?\s*님?\s*$/, "")), el("p", "", T("how", "How can I help you today?")));
+  feed.innerHTML = "";
+  const w = el("div", "hello");
+  const logo = bloom(78);
+  logo.classList.add("squish-logo");
+  logo.setAttribute("role", "img");
+  logo.setAttribute("aria-label", "Orenis");
+  const greet = el("p", "mini-greet is-writing", pickGreeting());
+  w.append(logo, greet);
   feed.append(w);
-  const s = $("#sugg"); s.innerHTML = "";
-  [["s1", "Summarize today's tech news"], ["s2", "Explain quantum computing simply"], ["s3", "Help me write a Python script"], ["s4", "Review a document I attach"]].forEach(([k, en], i) => { const t = T(k, en), b = el("button", "scard"); b.append(svg(["globe", "bolt", "code", "file"][i]), el("span", "", t)); b.onclick = () => { $("#input").value = t; autosize(); updSend(); $("#input").focus(); }; s.append(b); });
+  const s = $("#sugg");
+  s.innerHTML = "";
+  s.hidden = true;
+  runLogoWriteIntro(logo, greet);
 }
 async function openChat(id) {
   const same = id !== null && id === chatId; chatId = id; feed.innerHTML = "";
@@ -397,7 +678,7 @@ function gate(files = [], cost = costOf(null)) { // quota + size checks shared b
 async function send() {
   const text = $("#input").value.trim(); if (busy || (!text && !pending.length)) return;
   const files = pending.slice(); if (!gate(files, costOf(activeSkill))) return;
-  const sk = activeSkill; activeSkill = null; ls("orenis_draft", ""); $("#input").value = ""; pending = []; renderTray(); autosize(); await submit(text, files, false, sk);
+  const sk = activeSkill; activeSkill = null; ls("orenis_draft", ""); $("#input").value = ""; pending = []; renderTray(); if (isExpanded()) setComposerExpanded(false); else autosize(); await submit(text, files, false, sk);
 }
 function stop() { if (ctl) { ctl.userAborted = true; ctl.abort(); } else curSkip?.(); } // cancel the request, or finish the reveal instantly
 function onThought(th, text) { for (const m of String(text).matchAll(/\*\*(.+?)\*\*/g)) th.step(m[1]); } // legacy Worker: headings only, never the body
@@ -504,8 +785,63 @@ const closeSide = () => { $("#side").classList.remove("open"); $("#scrim").class
 $("#menu").onclick = () => { if (mobile()) { $("#side").classList.toggle("open"); $("#scrim").classList.toggle("on"); } else $("#side").classList.toggle("hide"); };
 $("#scrim").onclick = closeSide;
 const FIELD_SIZING = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
-function autosize() { const t = $("#input"); if (FIELD_SIZING) { t.style.height = ""; return; } t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 192) + "px"; }
+let _composerHome = null;
+const composerEl = () => document.querySelector(".composer");
+const isExpanded = () => !!composerEl()?.classList.contains("is-expanded");
+function syncComposerChrome() {
+  const c = composerEl(), t = $("#input"), b = $("#expandBtn"), stage = $("#stage"), feedEl = $("#feed");
+  if (!c || !t || !b) return;
+  const expanded = c.classList.contains("is-expanded");
+  const overflows = t.scrollHeight > t.clientHeight + 4 || t.clientHeight >= 110;
+  b.hidden = !(expanded || overflows);
+  b.setAttribute("aria-label", expanded ? "Exit fullscreen" : "Expand composer");
+  b.title = expanded ? "Exit fullscreen" : "Expand";
+  // Keep New Chat logo + greeting cleanly above the composer if multiline typing grows it
+  if (!expanded && stage?.classList.contains("empty") && feedEl) {
+    const extra = Math.max(0, c.offsetHeight - 102);
+    feedEl.style.transform = extra > 2 ? `translate3d(0, ${(-extra * 0.55).toFixed(1)}px, 0)` : "";
+  } else if (feedEl) {
+    feedEl.style.transform = "";
+  }
+}
+function setComposerExpanded(on) {
+  const c = composerEl(), scrim = $("#composerScrim"), t = $("#input");
+  if (!c || !t) return;
+  if (on && !c.classList.contains("is-expanded")) {
+    // Portal to <body> so .composer sits strictly ABOVE #composerScrim & never behind any blurred layer
+    _composerHome = document.createComment("composer-home");
+    c.parentNode.insertBefore(_composerHome, c);
+    document.body.appendChild(c);
+    c.classList.add("is-expanded");
+    document.body.classList.add("composer-open");
+    if (scrim) scrim.hidden = false;
+  } else if (!on && c.classList.contains("is-expanded")) {
+    c.classList.remove("is-expanded");
+    document.body.classList.remove("composer-open");
+    if (scrim) scrim.hidden = true;
+    if (_composerHome && _composerHome.parentNode) {
+      _composerHome.parentNode.insertBefore(c, _composerHome);
+      _composerHome.remove();
+      _composerHome = null;
+    }
+  }
+  t.style.height = "";
+  autosize();
+  t.focus();
+}
+function autosize() {
+  const t = $("#input");
+  if (!t) return;
+  if (isExpanded()) { t.style.height = ""; syncComposerChrome(); return; }
+  if (FIELD_SIZING) { t.style.height = ""; }
+  else { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 114) + "px"; }
+  syncComposerChrome();
+}
 $("#input").addEventListener("input", () => { autosize(); updSend(); });
+$("#expandBtn")?.addEventListener("click", () => setComposerExpanded(!isExpanded()));
+$("#composerScrim")?.addEventListener("click", () => setComposerExpanded(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && isExpanded() && !slashOpen()) { e.preventDefault(); setComposerExpanded(false); } });
+window.addEventListener("resize", () => syncComposerChrome());
 $("#input").addEventListener("keydown", e => { if (slashKey(e)) return; if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } /* on phones Enter adds a new line; the send button sends */ });
 $("#input").addEventListener("paste", e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } });
 $("#send").onclick = () => busy ? stop() : send();
