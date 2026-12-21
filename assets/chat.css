@@ -325,3 +325,560 @@ dialog.card{@media (prefers-reduced-motion:reduce){translate:none;scale:none;tra
 
 /* Ultra: what was cross-checked */
 .vbadge{display:flex;align-items:center;gap:.45rem;margin-top:.8rem;font-size:.82rem;color:var(--ok)}.vbadge .icon{flex:none;width:1rem;height:1rem}
+
+/* =====================================================================================================
+   v6: Soft Aurora Silk Mist — serene, restrained Orenis palette with a 3-second fade to white when
+   chatting, dead-center composer dock with floating logo & subtle greeting, spring-damped squishy logo,
+   unified ease-graph animations, and portal-isolated A4 fullscreen composer sheet.
+   ===================================================================================================== */
+:root{
+  --bg:#FFFFFF;
+  --side:rgba(255,255,255,.72);
+  --surf:rgba(255,255,255,.78);
+  --surf2:rgba(244,240,255,.80);
+  --line:rgba(85,71,240,.10);
+  --line-soft:rgba(21,20,42,.06);
+  --tx:#121024;
+  --tx2:#3C3955;
+  --mu:#6B6885;
+  --acc:#5547F0;
+  --acc-soft:rgba(85,71,240,.09);
+  --grad:var(--aurora-deep);
+  --grad-text:linear-gradient(135deg,#121024 0%,#4B3EC9 58%,#B8379F 100%);
+  --glass:rgba(255,255,255,.74);
+  --glass-strong:rgba(255,255,255,.90);
+  --sh:0 10px 30px -14px rgba(21,20,42,.12), 0 2px 8px rgba(21,20,42,.04);
+  --sh-lg:0 22px 54px -20px rgba(85,71,240,.14), 0 6px 20px -6px rgba(21,20,42,.06);
+
+  --ease-out-expo:cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out-soft:cubic-bezier(.37, 0, .63, 1);
+  --ease-smooth:cubic-bezier(.25, .46, .45, .94);
+}
+
+[data-theme=dark]{
+  --bg:#090712;
+  --side:rgba(15,12,26,.72);
+  --surf:rgba(20,16,34,.74);
+  --surf2:rgba(36,29,60,.74);
+  --line:rgba(167,139,250,.14);
+  --line-soft:rgba(245,243,255,.07);
+  --tx:#F6F4FF;
+  --tx2:#CCC8E2;
+  --mu:#9690B2;
+  --acc:#A59BFF;
+  --acc-soft:rgba(165,155,255,.14);
+  --grad:var(--aurora-deep);
+  --grad-text:var(--aurora);
+  --glass:rgba(18,14,32,.74);
+  --glass-strong:rgba(22,17,38,.90);
+  --sh:0 12px 34px -12px rgba(0,0,0,.55), 0 0 0 1px rgba(167,139,250,.08);
+  --sh-lg:0 26px 64px -18px rgba(0,0,0,.72), 0 0 36px -12px rgba(108,99,255,.22);
+}
+
+body{background:var(--bg);color:var(--tx2)}
+.app{position:relative;isolation:isolate;background:var(--bg)}
+
+/* ---- Soft, restrained Aurora Silk Mist backdrop (fades over 3s on chat start) ---- */
+.vapor-bg{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#FFFFFF;
+  transform-origin:center center;
+  transition:
+    opacity 3s var(--ease-out-expo),
+    transform 3s var(--ease-out-expo),
+    filter 3s var(--ease-out-expo),
+    visibility 3s var(--ease-in-out-soft);
+}
+[data-theme=dark] .vapor-bg{
+  background:radial-gradient(75% 70% at 70% 45%, #120E24 0%, #090712 72%);
+}
+.app.is-chatting .vapor-bg,
+.app:has(#stage:not(.empty)) .vapor-bg{
+  opacity:0;
+  transform:scale(1.03);
+  filter:blur(14px);
+  visibility:hidden;
+}
+
+.vapor-wash{
+  position:absolute;
+  border-radius:999px;
+  filter:blur(96px);
+  will-change:transform;
+}
+.vapor-wash.w1{
+  width:52vw;height:52vw;min-width:440px;min-height:440px;
+  right:-12vw;top:-10vh;
+  background:radial-gradient(circle, rgba(108,99,255,.34) 0%, rgba(167,139,250,.18) 46%, transparent 74%);
+  animation:mistDrift1 26s var(--ease-in-out-soft) infinite alternate;
+}
+.vapor-wash.w2{
+  width:48vw;height:48vw;min-width:400px;min-height:400px;
+  right:6vw;bottom:-18vh;
+  background:radial-gradient(circle, rgba(212,91,192,.28) 0%, rgba(255,138,120,.22) 48%, transparent 76%);
+  animation:mistDrift2 30s var(--ease-in-out-soft) infinite alternate;
+}
+.vapor-wash.w3{
+  width:40vw;height:40vw;min-width:320px;min-height:320px;
+  left:10vw;bottom:-22vh;
+  background:radial-gradient(circle, rgba(108,99,255,.18) 0%, transparent 72%);
+}
+[data-theme=dark] .vapor-wash.w1{
+  background:radial-gradient(circle, rgba(108,99,255,.38) 0%, transparent 72%);
+}
+[data-theme=dark] .vapor-wash.w2{
+  background:radial-gradient(circle, rgba(212,91,192,.28) 0%, rgba(255,138,120,.18) 50%, transparent 74%);
+}
+
+.vapor-dots{
+  position:absolute;
+  inset:0;
+  background-image:radial-gradient(rgba(108,99,255,.26) 1.05px, transparent 1.25px);
+  background-size:12px 12px;
+  -webkit-mask-image:radial-gradient(44% 52% at 76% 36%, rgba(0,0,0,.55) 0%, transparent 76%);
+  mask-image:radial-gradient(44% 52% at 76% 36%, rgba(0,0,0,.55) 0%, transparent 76%);
+  opacity:.42;
+}
+[data-theme=dark] .vapor-dots{opacity:.30}
+
+.vapor-ribbon{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  opacity:1;
+  animation:ribbonFloat 28s var(--ease-in-out-soft) infinite alternate;
+}
+[data-theme=dark] .vapor-ribbon{opacity:.68}
+
+.vapor-veil{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(58% 60% at 50% 50%, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 100%);
+}
+[data-theme=dark] .vapor-veil{
+  background:radial-gradient(58% 60% at 50% 50%, rgba(9,7,18,.18) 0%, rgba(9,7,18,0) 100%);
+}
+
+@keyframes mistDrift1{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-3vw,3vh,0)}
+}
+@keyframes mistDrift2{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-2.5vw,-2.5vh,0)}
+}
+@keyframes ribbonFloat{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-1.2vw,1.2vh,0)}
+}
+
+/* Layering */
+.side,.col,.cv{position:relative;z-index:1}
+.scrim{z-index:20}
+.side{z-index:30}
+
+/* ---- Frosted sidebar ---- */
+.side{
+  background:var(--side);
+  backdrop-filter:blur(24px) saturate(135%);
+  -webkit-backdrop-filter:blur(24px) saturate(135%);
+  border-right:1px solid var(--line-soft);
+}
+@media(max-width:767px){
+  .side{position:fixed;background:var(--glass-strong)}
+}
+.brand{color:var(--tx);letter-spacing:-.025em}
+.item:hover,.row:hover{background:var(--surf2)}
+.row.on{background:var(--acc-soft);box-shadow:inset 2.5px 0 0 var(--acc)}
+.sbox{background:rgba(255,255,255,.65);border:1px solid var(--line-soft)}
+[data-theme=dark] .sbox{background:rgba(255,255,255,.05);border-color:var(--line)}
+.sbox:focus{border-color:var(--acc);background:var(--glass-strong);box-shadow:0 0 0 3px var(--acc-soft)}
+.stabs{background:rgba(85,71,240,.05);border:1px solid var(--line-soft)}
+[data-theme=dark] .stabs{background:rgba(165,155,255,.07)}
+.stab.on{background:var(--glass-strong);box-shadow:0 2px 8px rgba(21,20,42,.08)}
+.ava{background:var(--aurora-deep)}
+
+/* ---- Header ---- */
+.top{
+  background:transparent;
+  border-bottom:0;
+  padding:calc(.75rem + env(safe-area-inset-top)) .95rem .65rem;
+}
+#title{color:var(--tx);font-weight:650;letter-spacing:-.025em}
+.pill{
+  background:var(--glass);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line-soft);
+  box-shadow:0 2px 10px -4px rgba(21,20,42,.08);
+  color:var(--tx2);
+  transition:background .35s var(--ease-out-expo), border-color .35s var(--ease-out-expo), box-shadow .35s var(--ease-out-expo), color .2s var(--ease-smooth);
+}
+a.pill:hover,button.pill:hover{background:var(--glass-strong);border-color:var(--line);color:var(--tx)}
+.ibtn:hover{background:var(--glass);color:var(--tx)}
+
+/* ---- Vanishing scroll masks on feed ---- */
+.stage{position:relative}
+.stage:not(.empty) .feed{
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0px, #000 48px, #000 calc(100% - 34px), transparent 100%);
+  mask-image:linear-gradient(to bottom, transparent 0px, #000 48px, #000 calc(100% - 34px), transparent 100%);
+  padding-top:2.2rem;
+  padding-bottom:2.6rem;
+}
+::-webkit-scrollbar{width:7px}
+::-webkit-scrollbar-thumb{background:rgba(85,71,240,.14);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(85,71,240,.28)}
+[data-theme=dark] ::-webkit-scrollbar-thumb{background:rgba(165,155,255,.18)}
+
+/* ---- Dead-center composer dock on New Chat (logo + small greeting above it) ---- */
+.stage.empty{
+  position:relative;
+  display:block;
+  padding-bottom:0;
+}
+.stage.empty .dock{
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  transform:translateY(-50%);
+  padding:0 1rem;
+  z-index:2;
+}
+.stage.empty .feed{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:calc(50% + 4.9rem);
+  padding:0 1rem;
+  overflow:visible;
+  flex:none;
+  z-index:1;
+  transition:transform .34s var(--ease-out-expo), opacity .25s var(--ease-smooth), visibility .25s ease;
+}
+/* Fade out logo & greeting cleanly while fullscreen composer is open */
+body.composer-open .stage.empty .feed{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.stage.empty .sugg,#sugg{display:none!important}
+.hello{padding:0 1rem;margin:0}
+.hello .mini-greet{
+  margin:.7rem 0 0;
+  font-family:var(--font-ui);
+  font-size:1.05rem;
+  font-weight:500;
+  letter-spacing:-.015em;
+  color:var(--tx2);
+  opacity:.85;
+}
+
+/* ---- Restrained spring-physics squishy logo ---- */
+.squish-logo{
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-user-drag:none;
+  transform-origin:center center;
+  will-change:transform;
+  filter:drop-shadow(0 12px 26px rgba(85,71,240,.22));
+  transition:filter .32s var(--ease-out-expo);
+}
+.squish-logo:hover{filter:drop-shadow(0 16px 30px rgba(184,55,159,.28))}
+.squish-logo.dragging{cursor:grabbing;filter:drop-shadow(0 18px 34px rgba(85,71,240,.34))}
+
+/* ---- Composer & active-chat drop shadows ---- */
+.composer{
+  position:relative;
+  background:var(--glass-strong);
+  backdrop-filter:blur(24px) saturate(140%);
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  border:1px solid rgba(15,13,33,.08);
+  border-radius:1.8rem;
+  padding:.92rem .8rem .68rem 1.25rem;
+  box-shadow:var(--sh-lg);
+  transition:border-color .3s var(--ease-smooth), box-shadow .48s var(--ease-out-expo), background .48s var(--ease-out-expo);
+}
+[data-theme=dark] .composer{
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:var(--sh-lg);
+}
+.composer:focus-within{
+  border-color:rgba(85,71,240,.38);
+  box-shadow:0 18px 44px -14px rgba(85,71,240,.18), 0 0 0 3px rgba(85,71,240,.09);
+}
+.composer textarea{
+  field-sizing:content;
+  height:auto;
+  min-block-size:1.5lh;
+  max-block-size:4.5lh;
+  max-height:7.2rem;
+  overflow-y:auto;
+  padding-right:2.1rem;
+  color:var(--tx);
+}
+.composer textarea::placeholder{color:var(--mu)}
+
+.app.is-chatting .composer,
+.app:has(#stage:not(.empty)) .composer{
+  background:#FFFFFF;
+  border:1px solid rgba(15,13,33,.08);
+  box-shadow:0 12px 32px -10px rgba(15,13,33,.12), 0 4px 12px -4px rgba(15,13,33,.06);
+}
+[data-theme=dark] .app.is-chatting .composer,
+[data-theme=dark] .app:has(#stage:not(.empty)) .composer{
+  background:#141122;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 14px 36px -10px rgba(0,0,0,.62), 0 4px 12px -4px rgba(0,0,0,.40);
+}
+
+.ub{
+  background:#F6F5FC;
+  border:1px solid rgba(15,13,33,.06);
+  box-shadow:0 6px 18px -8px rgba(15,13,33,.12), 0 2px 6px -2px rgba(15,13,33,.05);
+  color:var(--tx);
+}
+[data-theme=dark] .ub{
+  background:#1B172E;
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 8px 22px -8px rgba(0,0,0,.58);
+}
+
+.md pre,.docc,.askc,.runc,.pcard{
+  background:#FFFFFF;
+  border:1px solid rgba(15,13,33,.08);
+  box-shadow:0 10px 26px -12px rgba(15,13,33,.12), 0 2px 8px -2px rgba(15,13,33,.05);
+}
+[data-theme=dark] .md pre,[data-theme=dark] .docc,[data-theme=dark] .askc,[data-theme=dark] .runc,[data-theme=dark] .pcard{
+  background:#141122;
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 12px 28px -10px rgba(0,0,0,.62);
+}
+
+.app.is-chatting .pill,
+.app:has(#stage:not(.empty)) .pill{
+  background:#FFFFFF;
+  border:1px solid rgba(15,13,33,.08);
+  box-shadow:0 4px 12px -6px rgba(15,13,33,.12);
+}
+[data-theme=dark] .app.is-chatting .pill,
+[data-theme=dark] .app:has(#stage:not(.empty)) .pill{
+  background:#141122;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.55);
+}
+
+.send{background:var(--aurora-deep);color:#fff;box-shadow:0 6px 18px -6px rgba(85,71,240,.46)}
+.send:disabled{background:rgba(85,71,240,.09);color:var(--mu);box-shadow:none}
+.send:not(:disabled):hover{transform:scale(1.06)}
+.effort{background:rgba(255,255,255,.55);border-color:var(--line-soft)}
+[data-theme=dark] .effort{background:rgba(255,255,255,.05);border-color:var(--line)}
+.effort:hover{background:var(--glass-strong);border-color:var(--line)}
+
+/* ---- Small corner expand / exit-fullscreen button ---- */
+.expand-btn{
+  position:absolute;
+  top:.68rem;
+  right:.72rem;
+  z-index:4;
+  display:grid;
+  place-items:center;
+  width:1.95rem;
+  height:1.95rem;
+  border-radius:.62rem;
+  color:var(--mu);
+  background:rgba(255,255,255,.62);
+  border:1px solid var(--line-soft);
+  transition:background .2s var(--ease-smooth), color .2s var(--ease-smooth), border-color .2s var(--ease-smooth), transform .24s var(--ease-out-expo);
+}
+[data-theme=dark] .expand-btn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.10)}
+.expand-btn:hover{background:var(--glass-strong);border-color:rgba(85,71,240,.28);color:var(--tx);transform:scale(1.06)}
+.expand-btn:active{transform:scale(.94)}
+.expand-btn svg{width:.95rem;height:.95rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.expand-btn .ic-collapse{display:none}
+.composer.is-expanded .expand-btn .ic-expand{display:none}
+.composer.is-expanded .expand-btn .ic-collapse{display:block}
+
+/* ---- Portal-isolated A4 / Word-doc fullscreen editor (direct child of <body> above #composerScrim) ---- */
+.composer-scrim{
+  position:fixed;
+  inset:0;
+  z-index:900;
+  background:rgba(18,16,36,.24);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  animation:scrimIn .32s var(--ease-out-expo) both;
+}
+[data-theme=dark] .composer-scrim{background:rgba(5,3,14,.58)}
+@keyframes scrimIn{from{opacity:0}to{opacity:1}}
+
+body > .composer.is-expanded,
+.composer.is-expanded{
+  position:fixed!important;
+  top:50%;
+  left:50%;
+  transform:translate(-50%, -50%);
+  z-index:910;
+  display:flex;
+  flex-direction:column;
+  width:min(calc(100vw - 2rem), 49rem);
+  height:min(calc(100dvh - 3rem), 68rem);
+  border-radius:1.25rem;
+  padding:2.6rem 2.75rem 1.15rem;
+  background:#FFFFFF!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border:1px solid rgba(15,13,33,.10)!important;
+  box-shadow:0 30px 80px -18px rgba(15,13,33,.26), 0 8px 24px -6px rgba(15,13,33,.08)!important;
+  animation:docExpand .4s var(--ease-out-expo) both;
+}
+[data-theme=dark] body > .composer.is-expanded,
+[data-theme=dark] .composer.is-expanded{
+  background:#141122!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:0 36px 96px -16px rgba(0,0,0,.78)!important;
+}
+@keyframes docExpand{
+  from{opacity:.78;transform:translate(-50%, -47%) scale(.96)}
+  to{opacity:1;transform:translate(-50%, -50%) scale(1)}
+}
+.composer.is-expanded .expand-btn{top:1rem;right:1rem;width:2.2rem;height:2.2rem;border-radius:.72rem}
+.composer.is-expanded textarea{
+  flex:1;
+  min-height:0;
+  max-height:none;
+  max-block-size:none;
+  height:100%;
+  padding:.25rem 0 1rem;
+  font-size:16px;
+  line-height:1.75;
+  overflow-y:auto;
+}
+.composer.is-expanded .crow{border-top:1px solid var(--line-soft);padding-top:.75rem;margin-top:.25rem}
+@media (max-width:640px){
+  body > .composer.is-expanded,
+  .composer.is-expanded{
+    width:calc(100vw - 1rem);
+    height:calc(100dvh - 1.5rem);
+    padding:2.75rem 1.25rem .9rem;
+    border-radius:1rem;
+  }
+}
+
+/* ---- Menus, dialogs, Petals ---- */
+.slash,.ctx,dialog.card{
+  background:var(--glass-strong);
+  backdrop-filter:blur(28px) saturate(145%);
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  border:1px solid var(--line);
+  box-shadow:var(--sh-lg);
+}
+dialog.card[open]::backdrop{background:rgba(15,13,33,.24);backdrop-filter:blur(6px)}
+[data-theme=dark] dialog.card[open]::backdrop{background:rgba(5,3,14,.56)}
+.cv{
+  background:var(--glass-strong);
+  backdrop-filter:blur(24px);
+  border-left:1px solid var(--line);
+}
+.cv-head,.cv-bar{background:transparent;border-color:var(--line)}
+.cv-send{background:var(--aurora-deep)}
+
+/* ---- Unified ease-graph entrance animations ---- */
+.welcome-in{animation:welcomeIn .7s var(--ease-out-expo) both}
+@keyframes welcomeIn{
+  from{opacity:0;transform:translateY(14px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.m.mu{animation:msgSlideUp .46s var(--ease-out-expo) both}
+.m.ma,.m.th{animation:msgFadeRise .52s var(--ease-out-expo) both}
+@keyframes msgSlideUp{
+  from{opacity:0;transform:translateY(14px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes msgFadeRise{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.row,.item,.ibtn,.send,.effort{
+  transition:background .22s var(--ease-smooth), color .22s var(--ease-smooth), border-color .22s var(--ease-smooth), transform .26s var(--ease-out-expo), box-shadow .26s var(--ease-out-expo);
+}
+.ibtn:active,.send:not(:disabled):active,.effort:active{transform:scale(.93)}
+.dock{will-change:transform}
+.fine{opacity:.76;color:var(--mu)}
+.toast{background:var(--tx);color:var(--bg);box-shadow:var(--sh-lg)}
+
+@media (prefers-reduced-motion:reduce){
+  .vapor-bg,.vapor-wash,.vapor-ribbon,.squish-logo,.composer,.pill,.dock,.expand-btn,.stage.empty .feed{transition:none!important;animation:none!important}
+  .welcome-in,.m.mu,.m.ma,.m.th,.composer.is-expanded,.composer-scrim{animation:none!important}
+}
+
+/* Right-to-left logo writing intro */
+.hello .mini-greet.is-writing{
+  display:inline-block;
+  clip-path:inset(0 0 0 100%);
+  will-change:clip-path,opacity;
+}
+
+/* Ensure logo always renders ABOVE the greeting sentence during the writing animation */
+.hello .squish-logo{position:relative;z-index:3}
+.hello .mini-greet{position:relative;z-index:1}
+
+/* ---- Calm Aurora draw-in sweep (tubes appear smoothly like a rainbow arcing across the sky) ---- */
+.vapor-ribbon{
+  animation:auroraAmbient 22s var(--ease-in-out-soft) infinite alternate!important;
+  will-change:transform,opacity;
+}
+.vapor-ribbon .r-tube{
+  stroke-dasharray:1;
+  stroke-dashoffset:1;
+  will-change:stroke-dashoffset,opacity;
+}
+.vapor-ribbon .t-main{
+  animation:tubeDrawMain 11s var(--ease-in-out-soft) infinite;
+}
+.vapor-ribbon .t-core{
+  animation:tubeDrawCore 11s var(--ease-in-out-soft) infinite;
+}
+.vapor-ribbon .t-echo{
+  animation:tubeDrawEcho 14s var(--ease-in-out-soft) -3s infinite;
+}
+@keyframes auroraAmbient{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-1.4vw,1.2vh,0)}
+}
+@keyframes tubeDrawMain{
+  0%{stroke-dashoffset:1;opacity:0}
+  12%{opacity:1}
+  38%{stroke-dashoffset:0;opacity:1}
+  72%{stroke-dashoffset:0;opacity:.92}
+  92%{stroke-dashoffset:-1;opacity:0}
+  100%{stroke-dashoffset:-1;opacity:0}
+}
+@keyframes tubeDrawCore{
+  0%{stroke-dashoffset:1;opacity:0}
+  14%{opacity:.88}
+  40%{stroke-dashoffset:0;opacity:.88}
+  70%{stroke-dashoffset:0;opacity:.75}
+  92%{stroke-dashoffset:-1;opacity:0}
+  100%{stroke-dashoffset:-1;opacity:0}
+}
+@keyframes tubeDrawEcho{
+  0%{stroke-dashoffset:1;opacity:0}
+  15%{opacity:.85}
+  42%{stroke-dashoffset:0;opacity:.9}
+  74%{stroke-dashoffset:0;opacity:.7}
+  94%{stroke-dashoffset:-1;opacity:0}
+  100%{stroke-dashoffset:-1;opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .vapor-ribbon{animation:none!important}
+  .vapor-ribbon .r-tube{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}
+}
