@@ -1327,20 +1327,29 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
 })();
 
 
-/* ---------- Holiday Snowfall + Brushable Snow Pile on Prompt Bar ---------- */
+/* ---------- Holiday Snowfall + Brushable Snow Pile (mobile-safe & viewport-locked) ---------- */
 (function initSnow() {
   const cv = document.getElementById("snowCanvas");
   const tog = document.getElementById("skSnow");
   if (!cv) return;
-  const ctx = cv.getContext("2d");
+  const ctx = cv.getContext("2d", { alpha: true });
+  if (!ctx) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const isCoarse = matchMedia("(pointer: coarse)");
   let enabled = ls("orenis_snow") !== "0";
-  let raf = 0, flakes = [], puffs = [], W = 0, H = 0, dpr = 1;
+  let raf = 0, flakes = [], puffs = [], W = 0, H = 0, dpr = 1, offX = 0, offY = 0;
 
-  // Snow drift heightmap along the top edge of .composer
-  const STEP = 4, MAX_PILE = 16;
+  const STEP = 5, MAX_PILE = 15;
   let pile = new Float32Array(0);
   let lastRectW = 0;
+
+  const sidebarOpen = () => {
+    const s = document.getElementById("side");
+    const sc = document.getElementById("scrim");
+    return !!(s?.classList.contains("open") || sc?.classList.contains("on"));
+  };
+
+  const modalOpen = () => !!document.querySelector("dialog[open]");
 
   const ensurePile = (w) => {
     const n = Math.max(8, Math.ceil(w / STEP));
@@ -1378,18 +1387,58 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
     }
   };
 
+  // Measure canvas's OWN rendered box so mobile Chrome/Safari dynamic URL bars never shift coordinates
+  const syncBounds = () => {
+    const cr = cv.getBoundingClientRect();
+    const nw = Math.max(1, Math.round(cr.width));
+    const nh = Math.max(1, Math.round(cr.height));
+    offX = cr.left;
+    offY = cr.top;
+    const maxDpr = isCoarse.matches ? 1.5 : 2;
+    const ndpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (nw !== W || nh !== H || ndpr !== dpr) {
+      W = nw; H = nh; dpr = ndpr;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const maxFlakes = isCoarse.matches || W < 768 ? 46 : 90;
+      const target = Math.min(maxFlakes, Math.max(24, Math.round((W * H) / 18500)));
+      while (flakes.length < target) flakes.push(makeFlake(true));
+      if (flakes.length > target) flakes.length = target;
+    }
+  };
+
   const getComposerRect = () => {
+    if (sidebarOpen() || modalOpen()) return null;
     const el = document.querySelector(".composer");
     if (!el || el.classList.contains("is-expanded") || document.body.classList.contains("composer-open")) return null;
     const r = el.getBoundingClientRect();
-    if (r.width < 100 || r.height < 20 || r.bottom < 0 || r.top > H) return null;
-    return r;
+    const left = r.left - offX, right = r.right - offX, top = r.top - offY, bottom = r.bottom - offY;
+    if (r.width < 100 || r.height < 20 || bottom < 0 || top > H) return null;
+    return { left, right, top, bottom, width: r.width, height: r.height };
   };
 
-  const brushAt = (px, py) => {
-    if (!enabled || reduce.matches || !pile.length) return;
+  const makeFlake = (randY = false) => {
+    const depth = Math.random();
+    return {
+      x: Math.random() * (W || window.innerWidth),
+      y: randY ? Math.random() * (H || window.innerHeight) : -10 - Math.random() * 40,
+      r: 0.9 + depth * (isCoarse.matches ? 1.9 : 2.3),
+      vy: 0.36 + depth * 0.92,
+      vx: (Math.random() - 0.5) * 0.24,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.22 + depth * 0.5,
+      alpha: 0.28 + depth * 0.48,
+      depth,
+    };
+  };
+
+  const brushAt = (clientX, clientY) => {
+    if (!enabled || reduce.matches || !pile.length || sidebarOpen() || modalOpen()) return;
     const r = getComposerRect();
     if (!r) return;
+    const px = clientX - offX;
+    const py = clientY - offY;
     const pad = 22;
     if (px < r.left - 18 || px > r.right + 18) return;
     if (py < r.top - 40 || py > r.top + 32) return;
@@ -1402,49 +1451,25 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
       const dist = Math.abs(x - px);
       if (dist < radiusPx && pile[i] > 0.05) {
         const strength = 1 - dist / radiusPx;
-        const removed = Math.min(pile[i], pile[i] * (0.45 + strength * 0.55));
+        const removed = Math.min(pile[i], pile[i] * (0.48 + strength * 0.52));
         pile[i] -= removed;
         brushed += removed;
       }
     }
-    if (brushed > 0.45 && puffs.length < 70) {
-      const count = Math.min(6, Math.max(2, Math.round(brushed / 2.5)));
+    const maxPuffs = isCoarse.matches ? 28 : 64;
+    if (brushed > 0.45 && puffs.length < maxPuffs) {
+      const count = Math.min(isCoarse.matches ? 3 : 5, Math.max(2, Math.round(brushed / 3)));
       for (let k = 0; k < count; k++) {
         puffs.push({
-          x: px + (Math.random() - 0.5) * 28,
-          y: r.top - Math.random() * 6,
-          vx: (Math.random() - 0.5) * 2.2,
-          vy: -0.9 - Math.random() * 1.6,
-          r: 1.2 + Math.random() * 2.1,
+          x: px + (Math.random() - 0.5) * 26,
+          y: r.top - Math.random() * 5,
+          vx: (Math.random() - 0.5) * 2.0,
+          vy: -0.8 - Math.random() * 1.4,
+          r: 1.2 + Math.random() * 1.9,
           life: 1,
         });
       }
     }
-  };
-
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.min(96, Math.max(36, Math.round((W * H) / 16500)));
-    while (flakes.length < target) flakes.push(makeFlake(true));
-    if (flakes.length > target) flakes.length = target;
-  };
-
-  const makeFlake = (randY = false) => {
-    const depth = Math.random();
-    return {
-      x: Math.random() * (W || window.innerWidth),
-      y: randY ? Math.random() * (H || window.innerHeight) : -10 - Math.random() * 40,
-      r: 0.9 + depth * 2.4,
-      vy: 0.38 + depth * 1.0,
-      vx: (Math.random() - 0.5) * 0.25,
-      phase: Math.random() * Math.PI * 2,
-      sway: 0.25 + depth * 0.55,
-      alpha: 0.28 + depth * 0.48,
-      depth,
-    };
   };
 
   const drawPile = (r, dark) => {
@@ -1453,15 +1478,13 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
     ensurePile(innerW);
     const n = pile.length;
     let hasAny = false;
-    for (let i = 0; i < n; i++) { if (pile[i] > 0.12) { hasAny = true; break; } }
+    for (let i = 0; i < n; i++) { if (pile[i] > 0.14) { hasAny = true; break; } }
     if (!hasAny) return;
     smoothPile();
 
-    ctx.save();
     ctx.beginPath();
     ctx.moveTo(innerL, r.top + 1);
     for (let i = 0; i < n; i++) {
-      // Taper smoothly to zero at both rounded corners
       const edge = Math.min(i / 6, (n - 1 - i) / 6, 1);
       const h = pile[i] * Math.sin(edge * Math.PI * 0.5);
       const x = innerL + (i / (n - 1)) * innerW;
@@ -1480,69 +1503,87 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
     const grad = ctx.createLinearGradient(0, r.top - MAX_PILE, 0, r.top + 2);
     if (dark) {
       grad.addColorStop(0, "rgba(255,255,255,0.96)");
-      grad.addColorStop(0.65, "rgba(226,232,255,0.90)");
-      grad.addColorStop(1, "rgba(196,204,242,0.72)");
+      grad.addColorStop(0.68, "rgba(226,232,255,0.88)");
+      grad.addColorStop(1, "rgba(196,204,242,0.68)");
     } else {
       grad.addColorStop(0, "rgba(255,255,255,0.98)");
-      grad.addColorStop(0.7, "rgba(244,243,255,0.95)");
-      grad.addColorStop(1, "rgba(210,206,242,0.78)");
+      grad.addColorStop(0.7, "rgba(244,243,255,0.94)");
+      grad.addColorStop(1, "rgba(210,206,242,0.74)");
     }
+    // No ctx.shadowBlur on mobile — avoids GPU compositing crashes on Android Chrome
     ctx.fillStyle = grad;
-    ctx.shadowColor = dark ? "rgba(160,175,255,0.28)" : "rgba(108,99,255,0.16)";
-    ctx.shadowBlur = dark ? 8 : 5;
-    ctx.fill();
-    ctx.restore();
+    if (!isCoarse.matches) {
+      ctx.save();
+      ctx.shadowColor = dark ? "rgba(160,175,255,0.22)" : "rgba(108,99,255,0.14)";
+      ctx.shadowBlur = 5;
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fill();
+    }
   };
 
+  let lastFrame = 0;
   const tick = (t) => {
-    if (!enabled || reduce.matches) { raf = 0; return; }
-    ctx.clearRect(0, 0, W, H);
-    const dark = document.documentElement.dataset.theme === "dark";
-    const sec = t * 0.0005;
-    const compRect = getComposerRect();
-    const pad = 22;
+    if (!enabled || reduce.matches || document.hidden) { raf = 0; return; }
+    // Throttle slightly on mobile (~40fps cap) to keep scrolling & typing silky smooth
+    if (isCoarse.matches && t - lastFrame < 22) { raf = requestAnimationFrame(tick); return; }
+    lastFrame = t;
 
-    for (let i = 0; i < flakes.length; i++) {
-      const f = flakes[i];
-      f.y += f.vy;
-      f.x += f.vx + Math.sin(sec + f.phase) * f.sway * 0.45;
+    try {
+      syncBounds();
+      ctx.clearRect(0, 0, W, H);
+      if (sidebarOpen() || modalOpen()) { raf = requestAnimationFrame(tick); return; }
 
-      // Deposit flake when landing on the prompt bar's top edge
-      if (compRect && f.y >= compRect.top - 1 && f.y <= compRect.top + 6 && f.x >= compRect.left + pad && f.x <= compRect.right - pad) {
-        ensurePile(Math.max(10, compRect.width - pad * 2));
-        addSnow((f.x - (compRect.left + pad)) / Math.max(10, compRect.width - pad * 2), 0.75 + f.depth * 1.15);
-        Object.assign(f, makeFlake(false));
-      } else if (f.y > H + 12) {
-        Object.assign(f, makeFlake(false));
+      const dark = document.documentElement.dataset.theme === "dark";
+      const sec = t * 0.0005;
+      const compRect = getComposerRect();
+      const pad = 22;
+
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(sec + f.phase) * f.sway * 0.45;
+
+        if (compRect && f.y >= compRect.top - 1 && f.y <= compRect.top + 6 && f.x >= compRect.left + pad && f.x <= compRect.right - pad) {
+          ensurePile(Math.max(10, compRect.width - pad * 2));
+          addSnow((f.x - (compRect.left + pad)) / Math.max(10, compRect.width - pad * 2), 0.72 + f.depth * 1.1);
+          Object.assign(f, makeFlake(false));
+        } else if (f.y > H + 12) {
+          Object.assign(f, makeFlake(false));
+        }
+        if (f.x < -12) f.x = W + 10;
+        else if (f.x > W + 12) f.x = -10;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = dark
+          ? `rgba(240,244,255,${f.alpha.toFixed(2)})`
+          : `rgba(148,142,214,${(f.alpha * 0.52).toFixed(2)})`;
+        ctx.fill();
       }
-      if (f.x < -12) f.x = W + 10;
-      else if (f.x > W + 12) f.x = -10;
 
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = dark
-        ? `rgba(240,244,255,${f.alpha.toFixed(2)})`
-        : `rgba(148,142,214,${(f.alpha * 0.52).toFixed(2)})`;
-      ctx.fill();
-    }
+      if (compRect) drawPile(compRect, dark);
 
-    if (compRect) drawPile(compRect, dark);
-
-    // Brushed snow puff particles
-    for (let i = puffs.length - 1; i >= 0; i--) {
-      const p = puffs[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.08;
-      p.vx *= 0.96;
-      p.life -= 0.032;
-      if (p.life <= 0) { puffs.splice(i, 1); continue; }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-      ctx.fillStyle = dark
-        ? `rgba(255,255,255,${(p.life * 0.85).toFixed(2)})`
-        : `rgba(200,196,240,${(p.life * 0.78).toFixed(2)})`;
-      ctx.fill();
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.vx *= 0.96;
+        p.life -= 0.036;
+        if (p.life <= 0) { puffs.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = dark
+          ? `rgba(255,255,255,${(p.life * 0.82).toFixed(2)})`
+          : `rgba(200,196,240,${(p.life * 0.75).toFixed(2)})`;
+        ctx.fill();
+      }
+    } catch {
+      // Never let a canvas edge case crash the chat UI
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      return;
     }
 
     raf = requestAnimationFrame(tick);
@@ -1553,21 +1594,24 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
     ls("orenis_snow", enabled ? "1" : "0");
     if (tog) tog.checked = enabled;
     cv.classList.toggle("on", enabled && !reduce.matches);
-    if (enabled && !reduce.matches) {
-      resize();
+    if (enabled && !reduce.matches && !document.hidden) {
+      syncBounds();
       if (!raf) raf = requestAnimationFrame(tick);
     } else {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       pile.fill(0);
       puffs.length = 0;
-      ctx.clearRect(0, 0, W, H);
+      if (W && H) ctx.clearRect(0, 0, W, H);
     }
   };
 
   if (tog) tog.onchange = (e) => apply(e.target.checked);
   window.addEventListener("pointermove", (e) => brushAt(e.clientX, e.clientY), { passive: true });
   window.addEventListener("pointerdown", (e) => brushAt(e.clientX, e.clientY), { passive: true });
-  window.addEventListener("resize", () => { if (enabled) resize(); });
+  window.addEventListener("resize", () => { if (enabled) syncBounds(); }, { passive: true });
+  window.visualViewport?.addEventListener("resize", () => { if (enabled) syncBounds(); }, { passive: true });
+  window.visualViewport?.addEventListener("scroll", () => { if (enabled) syncBounds(); }, { passive: true });
+  document.addEventListener("visibilitychange", () => apply(enabled));
   reduce.addEventListener?.("change", () => apply(enabled));
   apply(enabled);
 })();
