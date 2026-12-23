@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Orenis">
 <script>document.documentElement.dataset.theme=localStorage.getItem("orenis_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<script>(function(){var p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"";var ua=navigator.userAgent||"";var isApple=/iPhone|iPad|iPod|Mac/i.test(p)||/iPhone|iPad|iPod|Macintosh/i.test(ua)||(p==="MacIntel"&&navigator.maxTouchPoints>1);if(isApple)document.documentElement.dataset.apple="true";})();</script>
+<script>document.documentElement.dataset.bg=localStorage.getItem("orenis_bg")||"mist"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -24,6 +26,7 @@
 <body>
 <div class="app">
   <div class="vapor-bg" aria-hidden="true">
+    <div class="bg-layer bg-mist">
     <div class="vapor-wash w1"></div>
     <div class="vapor-wash w2"></div>
     <div class="vapor-wash w3"></div>
@@ -57,6 +60,55 @@
       <path class="r-tube t-core" pathLength="1" d="M 160 790 C 440 500, 730 150, 1160 220" stroke="url(#vr-core)" stroke-width="44" stroke-linecap="round" filter="url(#vr-blur)"/>
     </svg>
     <div class="vapor-veil"></div>
+    </div>
+    <div class="bg-layer bg-aurora">
+      <div class="au-mist"></div>
+      <svg class="au-svg" viewBox="0 0 1400 700" overflow="visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="au-w1" x1="0" y1="320" x2="1400" y2="320" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6C63FF" stop-opacity="0"/>
+            <stop offset="22%" stop-color="#6C63FF" stop-opacity="0.44"/>
+            <stop offset="52%" stop-color="#D45BC0" stop-opacity="0.40"/>
+            <stop offset="78%" stop-color="#FF8A78" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#FF8A78" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="au-w2" x1="0" y1="400" x2="1400" y2="360" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF8A78" stop-opacity="0"/>
+            <stop offset="28%" stop-color="#D45BC0" stop-opacity="0.30"/>
+            <stop offset="58%" stop-color="#6C63FF" stop-opacity="0.38"/>
+            <stop offset="86%" stop-color="#9C96FF" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#9C96FF" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="au-crest" x1="80" y1="340" x2="1320" y2="340" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+            <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.76"/>
+            <stop offset="68%" stop-color="#FFF2F8" stop-opacity="0.62"/>
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="au-blur-lg" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1600" height="900">
+            <feGaussianBlur stdDeviation="34"/>
+          </filter>
+          <filter id="au-blur-sm" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1600" height="900">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+        </defs>
+        <path class="au-wave w-back" d="M -80 390 C 200 220, 440 500, 740 310 C 990 150, 1210 430, 1480 280" stroke="url(#au-w2)" stroke-width="150" stroke-linecap="round" filter="url(#au-blur-lg)"/>
+        <path class="au-wave w-front" d="M -80 340 C 190 470, 460 190, 760 355 C 1020 495, 1220 215, 1480 330" stroke="url(#au-w1)" stroke-width="124" stroke-linecap="round" filter="url(#au-blur-lg)"/>
+        <path class="au-wave w-crest" d="M -80 340 C 190 470, 460 190, 760 355 C 1020 495, 1220 215, 1480 330" stroke="url(#au-crest)" stroke-width="26" stroke-linecap="round" filter="url(#au-blur-sm)"/>
+      </svg>
+      <div class="au-stars"></div>
+      <div class="au-fade"></div>
+    </div>
+    <div class="bg-layer bg-starfall">
+      <div class="sf-glow"></div>
+      <div class="sf-twinkles"></div>
+      <span class="sf-star s1"></span>
+      <span class="sf-star s2"></span>
+      <span class="sf-star s3"></span>
+      <span class="sf-star s4"></span>
+      <span class="sf-star s5"></span>
+      <span class="sf-star s6"></span>
+    </div>
   </div>
   <aside id="side" class="side">
     <div class="brand"><span data-bloom="24"></span>Orenis</div>
@@ -112,7 +164,8 @@
   <div id="cvMount"></div>
 </div>
 
-<div id="drop" class="drop" data-t="drop">Drop files to attach</div><div id="toast" class="toast" role="status"></div><div id="composerScrim" class="composer-scrim" hidden></div><div id="ctx" class="ctx" hidden></div>
+<canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+<div id="drop" class="drop" data-t="drop">Drop files to attach</div><div id="toast" class="toast" role="status"></div><div id="composerScrim" class="composer-scrim" hidden></div><div id="ctx" class="ctx" hidden></div><div id="modelPop" class="mpop" hidden role="menu"></div>
 
 <dialog id="setModal" class="card set" closedby="any" aria-labelledby="setT">
   <div class="flex items-center justify-between"><h2 id="setT" class="m-0 text-xl font-semibold" data-t="settings">Settings</h2><button id="closeGear" class="ibtn" aria-label="Close"><svg class="icon" data-i="x" viewBox="0 0 24 24"></svg></button></div>
@@ -121,7 +174,9 @@
     <label class="lab" for="nameEdit" data-t="nameLbl">Name</label><input id="nameEdit" class="field" maxlength="40">
     <label class="lab" data-t="language">Language</label><div id="langOpts" class="opts" role="radiogroup"></div><select id="lang" hidden><option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option></select>
     <label class="lab" data-t="theme">Theme</label><div id="themeOpts" class="opts" role="radiogroup"></div>
+    <label class="lab" data-t="bgLbl">Background</label><div id="bgOpts" class="opts" role="radiogroup"></div>
     <label class="sw" style="margin-top:.6rem"><span><b data-t="live">Live steps</b><br><span class="small" data-t="liveD">Show each step as it happens. Turn off if you have connection problems.</span></span><input id="skLive" type="checkbox"></label>
+    <label class="sw" style="margin-top:.4rem"><span><b data-t="snow">Snow</b><br><span class="small" data-t="snowD">Show gentle holiday snowfall in the background.</span></span><input id="skSnow" type="checkbox"></label>
   </div>
   <div class="pane" data-pane="pers">
     <label class="lab" for="instr" data-t="instr">Custom instructions</label><p class="small" style="margin:0 0 .5rem" data-t="instrD">Tell Orenis how to respond. Applies to every chat.</p>
