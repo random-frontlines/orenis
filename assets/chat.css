@@ -882,3 +882,920 @@ dialog.card[open]::backdrop{background:rgba(15,13,33,.24);backdrop-filter:blur(6
   .vapor-ribbon{animation:none!important}
   .vapor-ribbon .r-tube{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}
 }
+
+/* =====================================================================================================
+   v7: Mobile mobile-app-app layout (max-width: 767px)
+   - Composer dock pinned cleanly at the bottom (safe-area aware)
+   - Logo + introduction greeting centered in the middle of the viewport
+   - Background Aurora tubes & glow shifted low to frame the bottom input
+   - Reasoning effort selector placed top-left right next to the sidebar menu button
+   ===================================================================================================== */
+.effort.in-top{
+  margin-right:0;
+  padding:.3rem .65rem .3rem .55rem;
+  font-size:.78rem;
+  height:2rem;
+  background:var(--glass);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line-soft);
+  box-shadow:0 2px 10px -4px rgba(21,20,42,.08);
+  flex:none;
+}
+.effort.in-top:hover{
+  background:var(--glass-strong);
+  border-color:var(--line);
+}
+
+@media (max-width:767px){
+  /* Header: [menu] [reasoning effort] ... [title] [mode] [theme] */
+  .top{
+    gap:.35rem;
+    padding:calc(.55rem + env(safe-area-inset-top)) .65rem .5rem;
+  }
+  .top #title{
+    font-size:.95rem;
+    opacity:.9;
+    margin-left:.15rem;
+  }
+
+  /* New Chat layout: flex column with logo+greeting centered & composer pinned to bottom */
+  .stage.empty{
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:space-between!important;
+    padding-bottom:0!important;
+  }
+  .stage.empty .feed{
+    position:relative!important;
+    inset:auto!important;
+    flex:1!important;
+    display:flex!important;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:1rem 1.25rem 2rem!important;
+    transform:none!important;
+    overflow:visible;
+  }
+  .stage.empty .dock{
+    position:relative!important;
+    inset:auto!important;
+    top:auto!important;
+    transform:none!important;
+    padding:0 .75rem calc(.75rem + env(safe-area-inset-bottom))!important;
+    flex:none;
+    z-index:2;
+  }
+  .dock{
+    padding:0 .75rem calc(.75rem + env(safe-area-inset-bottom));
+  }
+  .composer{
+    border-radius:1.6rem;
+    padding:.8rem .7rem .58rem 1.05rem;
+  }
+
+  /* Background Aurora tubes & ambient washes anchored softly at the bottom behind the input */
+  .vapor-ribbon{
+    top:auto!important;
+    bottom:-4vh!important;
+    left:-18vw!important;
+    right:auto!important;
+    width:136vw!important;
+    height:52vh!important;
+  }
+  .vapor-wash.w1{
+    width:95vw;
+    height:95vw;
+    min-width:0;
+    min-height:0;
+    right:-20vw;
+    top:auto;
+    bottom:-26vw;
+  }
+  .vapor-wash.w2{
+    width:90vw;
+    height:90vw;
+    min-width:0;
+    min-height:0;
+    left:-20vw;
+    right:auto;
+    bottom:-30vw;
+  }
+  .vapor-wash.w3{
+    width:72vw;
+    height:72vw;
+    min-width:0;
+    min-height:0;
+    left:14vw;
+    bottom:-22vw;
+  }
+  .vapor-dots{
+    -webkit-mask-image:radial-gradient(64% 46% at 50% 88%, rgba(0,0,0,.55) 0%, transparent 78%);
+    mask-image:radial-gradient(64% 46% at 50% 88%, rgba(0,0,0,.55) 0%, transparent 78%);
+  }
+}
+
+/* =====================================================================================================
+   v7.1: Smooth popover/menu transitions (reasoning effort, mode, +, context menus, slash commands)
+   & right-side placement of reasoning effort button on mobile header.
+   ===================================================================================================== */
+.ctx{
+  opacity:0;
+  transform:translateY(-6px) scale(.96);
+  transform-origin:top center;
+  transition:
+    opacity .22s var(--ease-out-expo),
+    transform .28s var(--ease-out-expo);
+  will-change:opacity,transform;
+}
+.ctx.from-below{
+  transform:translateY(8px) scale(.96);
+  transform-origin:bottom center;
+}
+.ctx.is-open{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.ctx.is-closing{
+  opacity:0;
+  transform:translateY(-4px) scale(.97);
+  transition:opacity .15s var(--ease-smooth), transform .16s var(--ease-smooth);
+  pointer-events:none;
+}
+.ctx.from-below.is-closing{
+  transform:translateY(6px) scale(.97);
+}
+.ctx button{
+  transition:background .16s var(--ease-smooth), color .16s var(--ease-smooth), transform .18s var(--ease-out-expo);
+}
+.ctx button:active{transform:scale(.98)}
+
+/* Slash skills menu soft entrance */
+.slash:not([hidden]){
+  animation:slashIn .26s var(--ease-out-expo) both;
+  transform-origin:bottom center;
+}
+@keyframes slashIn{
+  from{opacity:0;transform:translateY(8px) scale(.975)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+/* Mobile header: [menu] [Orenis] ... [effort] [mode] [theme] */
+@media (max-width:767px){
+  .top .effort.in-top{
+    padding:.28rem .6rem .28rem .5rem;
+    font-size:.76rem;
+    height:1.95rem;
+    margin:0;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .ctx,.ctx button{transition:none!important}
+  .slash:not([hidden]){animation:none!important}
+}
+
+/* =====================================================================================================
+   v8: Apple Liquid Glass theme — activated automatically on iPhone, iPad, iPod, and macOS devices
+   via <html data-apple="true">. Non-Apple devices stay on the standard Soft Aurora Silk Mist look.
+   ===================================================================================================== */
+[data-apple="true"]{
+  --lg-bg:rgba(255,255,255,.42);
+  --lg-bg-strong:rgba(255,255,255,.58);
+  --lg-border:rgba(255,255,255,.72);
+  --lg-border-outer:rgba(15,13,33,.08);
+  --lg-rim:inset 0 1px 0 rgba(255,255,255,.94), inset 0 -1px 0 rgba(255,255,255,.30), inset 1px 0 0 rgba(255,255,255,.38);
+  --lg-shadow:0 14px 36px -12px rgba(15,13,33,.16), 0 4px 12px -4px rgba(15,13,33,.06);
+  --lg-filter:blur(34px) saturate(195%) brightness(1.06);
+}
+[data-apple="true"][data-theme="dark"]{
+  --lg-bg:rgba(24,20,42,.38);
+  --lg-bg-strong:rgba(28,23,50,.56);
+  --lg-border:rgba(255,255,255,.22);
+  --lg-border-outer:rgba(0,0,0,.36);
+  --lg-rim:inset 0 1px 0 rgba(255,255,255,.26), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.10);
+  --lg-shadow:0 18px 44px -14px rgba(0,0,0,.64), 0 4px 14px -4px rgba(0,0,0,.38);
+  --lg-filter:blur(38px) saturate(185%) brightness(.94);
+}
+
+/* Refractive frosted sidebar */
+[data-apple="true"] .side{
+  background:var(--lg-bg);
+  backdrop-filter:var(--lg-filter);
+  -webkit-backdrop-filter:var(--lg-filter);
+  border-right:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim), 1px 0 28px -12px rgba(15,13,33,.12);
+}
+
+/* Floating capsule controls & header pills */
+[data-apple="true"] .pill,
+[data-apple="true"] .effort,
+[data-apple="true"] .effort.in-top,
+[data-apple="true"] .jump{
+  background:var(--lg-bg);
+  backdrop-filter:blur(26px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter:blur(26px) saturate(195%) brightness(1.06);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim), 0 6px 18px -6px rgba(15,13,33,.14), 0 0 0 .5px var(--lg-border-outer);
+  border-radius:999px;
+}
+[data-apple="true"][data-theme="dark"] .pill,
+[data-apple="true"][data-theme="dark"] .effort,
+[data-apple="true"][data-theme="dark"] .effort.in-top,
+[data-apple="true"][data-theme="dark"] .jump{
+  backdrop-filter:blur(28px) saturate(185%) brightness(.95);
+  -webkit-backdrop-filter:blur(28px) saturate(185%) brightness(.95);
+}
+[data-apple="true"] .pill:hover,
+[data-apple="true"] .effort:hover,
+[data-apple="true"] .ibtn:hover{
+  background:var(--lg-bg-strong);
+}
+[data-apple="true"] .ibtn{
+  border-radius:999px;
+}
+
+/* Liquid Glass composer capsule with bright top specular highlight */
+[data-apple="true"] .composer{
+  background:linear-gradient(155deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.38) 100%);
+  backdrop-filter:var(--lg-filter);
+  -webkit-backdrop-filter:var(--lg-filter);
+  border:1px solid var(--lg-border);
+  border-radius:2rem;
+  box-shadow:var(--lg-rim), var(--lg-shadow), 0 0 0 .5px var(--lg-border-outer);
+}
+[data-apple="true"][data-theme="dark"] .composer{
+  background:linear-gradient(155deg, rgba(255,255,255,.12) 0%, rgba(20,16,38,.44) 100%);
+}
+[data-apple="true"] .composer:focus-within{
+  box-shadow:var(--lg-rim), 0 20px 48px -14px rgba(85,71,240,.20), 0 0 0 2.5px rgba(85,71,240,.14);
+}
+/* Keep crisp readability when background fades to plain white/dark while chatting */
+[data-apple="true"] .app.is-chatting .composer,
+[data-apple="true"] .app:has(#stage:not(.empty)) .composer{
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(15,13,33,.08);
+  box-shadow:var(--lg-rim), 0 14px 36px -12px rgba(15,13,33,.14), 0 3px 10px -3px rgba(15,13,33,.06);
+}
+[data-apple="true"][data-theme="dark"] .app.is-chatting .composer,
+[data-apple="true"][data-theme="dark"] .app:has(#stage:not(.empty)) .composer{
+  background:rgba(22,18,38,.78);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:var(--lg-rim), 0 16px 40px -12px rgba(0,0,0,.64);
+}
+
+/* Liquid Glass user bubbles, cards, code blocks, menus & dialogs */
+[data-apple="true"] .ub{
+  background:linear-gradient(145deg, rgba(255,255,255,.76) 0%, rgba(242,238,255,.52) 100%);
+  backdrop-filter:blur(24px) saturate(185%);
+  -webkit-backdrop-filter:blur(24px) saturate(185%);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim), 0 8px 22px -10px rgba(15,13,33,.14);
+}
+[data-apple="true"][data-theme="dark"] .ub{
+  background:linear-gradient(145deg, rgba(108,99,255,.26) 0%, rgba(26,22,48,.52) 100%);
+}
+[data-apple="true"] .ctx,
+[data-apple="true"] .slash,
+[data-apple="true"] dialog.card,
+[data-apple="true"] .docc,
+[data-apple="true"] .askc,
+[data-apple="true"] .runc,
+[data-apple="true"] .pcard,
+[data-apple="true"] .md pre{
+  background:var(--lg-bg-strong);
+  backdrop-filter:var(--lg-filter);
+  -webkit-backdrop-filter:var(--lg-filter);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim), var(--lg-shadow), 0 0 0 .5px var(--lg-border-outer);
+}
+[data-apple="true"] .ctx,
+[data-apple="true"] .slash{
+  border-radius:1.35rem;
+}
+[data-apple="true"] .cv{
+  background:var(--lg-bg-strong);
+  backdrop-filter:var(--lg-filter);
+  -webkit-backdrop-filter:var(--lg-filter);
+  border-left:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim);
+}
+[data-apple="true"] .expand-btn{
+  background:var(--lg-bg);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-rim);
+  border-radius:999px;
+}
+/* Keep A4 fullscreen sheet cleanly readable on Apple too */
+[data-apple="true"] body > .composer.is-expanded,
+[data-apple="true"] .composer.is-expanded{
+  background:rgba(255,255,255,.94)!important;
+  backdrop-filter:blur(20px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  box-shadow:var(--lg-rim), 0 32px 86px -18px rgba(15,13,33,.28)!important;
+}
+[data-apple="true"][data-theme="dark"] body > .composer.is-expanded,
+[data-apple="true"][data-theme="dark"] .composer.is-expanded{
+  background:rgba(20,16,34,.92)!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+}
+/* Glossy circular send button */
+[data-apple="true"] .send{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 20px -6px rgba(85,71,240,.54);
+}
+
+/* =====================================================================================================
+   v9: Selectable backgrounds (Silk Mist [default], Polar Aurora, Starfall, Plain)
+   Controlled via <html data-bg="mist|aurora|starfall|plain"> in Settings -> General.
+   ===================================================================================================== */
+.bg-layer{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .7s var(--ease-out-expo), visibility .7s ease;
+}
+html:not([data-bg]) .bg-mist,
+html[data-bg="mist"] .bg-mist,
+html[data-bg="aurora"] .bg-aurora,
+html[data-bg="starfall"] .bg-starfall{
+  opacity:1;
+  visibility:visible;
+}
+html[data-bg="plain"] .vapor-bg{
+  display:none!important;
+}
+
+/* ---- 1. Polar Aurora (silky smooth wave ribbons centered on desktop, bottom on mobile) ---- */
+.bg-aurora{
+  overflow:hidden;
+  background:linear-gradient(160deg, #FFFFFF 0%, #FAF7FF 52%, #FFF7F5 100%);
+}
+[data-theme=dark] .bg-aurora{
+  background:radial-gradient(80% 65% at 50% 50%, #140D2B 0%, #090712 76%);
+}
+.au-mist{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(52% 40% at 30% 50%, rgba(108,99,255,.18) 0%, transparent 72%),
+    radial-gradient(48% 38% at 72% 48%, rgba(212,91,192,.16) 0%, transparent 72%),
+    radial-gradient(44% 34% at 52% 58%, rgba(255,138,120,.14) 0%, transparent 74%);
+  animation:auMistBreath 18s var(--ease-in-out-soft) infinite alternate;
+}
+[data-theme=dark] .au-mist{
+  background:
+    radial-gradient(54% 42% at 30% 50%, rgba(108,99,255,.28) 0%, transparent 72%),
+    radial-gradient(50% 40% at 72% 48%, rgba(212,91,192,.22) 0%, transparent 72%),
+    radial-gradient(46% 36% at 52% 58%, rgba(255,138,120,.14) 0%, transparent 74%);
+}
+.au-svg{
+  position:absolute;
+  left:-6vw;
+  top:50%;
+  width:112vw;
+  height:auto;
+  transform:translateY(-50%);
+  overflow:visible;
+  opacity:.95;
+}
+[data-theme=dark] .au-svg{opacity:.82}
+.au-wave{
+  transform-box:fill-box;
+  transform-origin:center center;
+  will-change:transform,opacity;
+}
+.au-wave.w-front{
+  animation:auWaveFront 14s var(--ease-in-out-soft) infinite alternate;
+}
+.au-wave.w-crest{
+  animation:auWaveFront 14s var(--ease-in-out-soft) infinite alternate;
+}
+.au-wave.w-back{
+  animation:auWaveBack 18s var(--ease-in-out-soft) infinite alternate;
+}
+.au-stars{
+  position:absolute;
+  inset:0;
+  background-image:
+    radial-gradient(1.2px 1.2px at 14% 28%, rgba(108,99,255,.34), transparent),
+    radial-gradient(1px 1px at 32% 18%, rgba(212,91,192,.36), transparent),
+    radial-gradient(1.2px 1.2px at 60% 24%, rgba(108,99,255,.30), transparent),
+    radial-gradient(1.1px 1.1px at 80% 16%, rgba(255,138,120,.34), transparent),
+    radial-gradient(1px 1px at 86% 68%, rgba(108,99,255,.28), transparent),
+    radial-gradient(1.1px 1.1px at 24% 72%, rgba(212,91,192,.28), transparent);
+  opacity:.42;
+  animation:starTwinkle 6s var(--ease-in-out-soft) infinite alternate;
+}
+[data-theme=dark] .au-stars{
+  background-image:
+    radial-gradient(1.4px 1.4px at 14% 28%, rgba(255,255,255,.78), transparent),
+    radial-gradient(1.1px 1.1px at 32% 18%, rgba(226,216,255,.70), transparent),
+    radial-gradient(1.4px 1.4px at 60% 24%, rgba(255,255,255,.74), transparent),
+    radial-gradient(1.2px 1.2px at 80% 16%, rgba(255,214,228,.68), transparent),
+    radial-gradient(1.1px 1.1px at 86% 68%, rgba(255,255,255,.64), transparent),
+    radial-gradient(1.2px 1.2px at 24% 72%, rgba(214,205,255,.62), transparent);
+  opacity:.72;
+}
+.au-fade{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(64% 58% at 50% 50%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 76%);
+}
+[data-theme=dark] .au-fade{
+  background:radial-gradient(64% 58% at 50% 50%, rgba(9,7,18,.18) 0%, rgba(9,7,18,0) 76%);
+}
+@keyframes auWaveFront{
+  0%{transform:translate3d(-18px,10px,0) scaleY(.94);opacity:.88}
+  50%{transform:translate3d(12px,-12px,0) scaleY(1.08);opacity:1}
+  100%{transform:translate3d(26px,8px,0) scaleY(.96);opacity:.92}
+}
+@keyframes auWaveBack{
+  0%{transform:translate3d(20px,-14px,0) scaleY(1.06);opacity:.78}
+  50%{transform:translate3d(-16px,14px,0) scaleY(.92);opacity:.96}
+  100%{transform:translate3d(-26px,-8px,0) scaleY(1.04);opacity:.84}
+}
+@keyframes auMistBreath{
+  from{transform:scale(1);opacity:.88}
+  to{transform:scale(1.05);opacity:1}
+}
+
+/* ---- 2. Starfall (diagonal shooting stars & soft twinkling sky in Orenis brand colours) ---- */
+.bg-starfall{
+  overflow:hidden;
+  background:linear-gradient(160deg, #F8F5FF 0%, #FFFFFF 55%, #FFF7F5 100%);
+}
+[data-theme=dark] .bg-starfall{
+  background:radial-gradient(85% 70% at 50% 10%, #150F2E 0%, #090712 72%);
+}
+.sf-glow{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(48% 42% at 80% 14%, rgba(108,99,255,.16) 0%, transparent 72%),
+    radial-gradient(44% 38% at 18% 82%, rgba(255,138,120,.14) 0%, transparent 72%),
+    radial-gradient(38% 36% at 54% 48%, rgba(212,91,192,.10) 0%, transparent 72%);
+}
+[data-theme=dark] .sf-glow{
+  background:
+    radial-gradient(50% 44% at 80% 14%, rgba(108,99,255,.26) 0%, transparent 72%),
+    radial-gradient(46% 40% at 18% 82%, rgba(212,91,192,.18) 0%, transparent 72%);
+}
+.sf-twinkles{
+  position:absolute;
+  inset:0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 16%, rgba(108,99,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 26% 42%, rgba(212,91,192,.50), transparent),
+    radial-gradient(1.6px 1.6px at 44% 12%, rgba(255,138,120,.50), transparent),
+    radial-gradient(1.3px 1.3px at 66% 28%, rgba(108,99,255,.48), transparent),
+    radial-gradient(1.4px 1.4px at 84% 18%, rgba(212,91,192,.52), transparent),
+    radial-gradient(1.2px 1.2px at 76% 64%, rgba(108,99,255,.44), transparent),
+    radial-gradient(1.3px 1.3px at 36% 74%, rgba(255,138,120,.46), transparent),
+    radial-gradient(1.5px 1.5px at 90% 48%, rgba(212,91,192,.44), transparent);
+  animation:starTwinkle 4.5s var(--ease-in-out-soft) infinite alternate;
+}
+[data-theme=dark] .sf-twinkles{
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 16%, rgba(255,255,255,.88), transparent),
+    radial-gradient(1.3px 1.3px at 26% 42%, rgba(196,181,253,.80), transparent),
+    radial-gradient(1.7px 1.7px at 44% 12%, rgba(255,214,220,.82), transparent),
+    radial-gradient(1.3px 1.3px at 66% 28%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 84% 18%, rgba(240,171,252,.80), transparent),
+    radial-gradient(1.3px 1.3px at 76% 64%, rgba(196,181,253,.74), transparent),
+    radial-gradient(1.4px 1.4px at 36% 74%, rgba(255,200,185,.78), transparent),
+    radial-gradient(1.5px 1.5px at 90% 48%, rgba(255,255,255,.76), transparent);
+}
+@keyframes starTwinkle{
+  from{opacity:.55}
+  to{opacity:1}
+}
+.sf-star{
+  position:absolute;
+  width:150px;
+  height:2.2px;
+  border-radius:999px;
+  background:linear-gradient(90deg, rgba(108,99,255,0) 0%, rgba(108,99,255,.55) 42%, rgba(212,91,192,.78) 78%, rgba(255,138,120,.95) 100%);
+  filter:drop-shadow(0 0 6px rgba(108,99,255,.45));
+  opacity:0;
+  transform:rotate(32deg);
+  will-change:transform,opacity;
+}
+[data-theme=dark] .sf-star{
+  background:linear-gradient(90deg, rgba(108,99,255,0) 0%, rgba(157,150,255,.55) 42%, rgba(242,123,214,.80) 78%, #FFFFFF 100%);
+  filter:drop-shadow(0 0 8px rgba(212,91,192,.62));
+}
+.sf-star::after{
+  content:"";
+  position:absolute;
+  right:-2px;
+  top:50%;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  transform:translateY(-50%);
+  background:#FF8A78;
+  box-shadow:0 0 10px 2px rgba(212,91,192,.65);
+}
+[data-theme=dark] .sf-star::after{
+  background:#FFFFFF;
+  box-shadow:0 0 12px 3px rgba(157,150,255,.85);
+}
+.sf-star.s1{top:6%;left:14%;animation:starFall 6.8s var(--ease-out-expo) 0.4s infinite}
+.sf-star.s2{top:2%;left:54%;width:185px;animation:starFall 7.6s var(--ease-out-expo) 2.2s infinite}
+.sf-star.s3{top:24%;left:6%;width:125px;animation:starFall 8.4s var(--ease-out-expo) 4.1s infinite}
+.sf-star.s4{top:16%;left:72%;width:140px;animation:starFall 7.2s var(--ease-out-expo) 1.3s infinite}
+.sf-star.s5{top:42%;left:32%;width:165px;animation:starFall 9s var(--ease-out-expo) 5.2s infinite}
+.sf-star.s6{top:34%;left:62%;width:115px;animation:starFall 8s var(--ease-out-expo) 3.4s infinite}
+
+@keyframes starFall{
+  0%{opacity:0;transform:translate3d(-120px,-75px,0) rotate(32deg) scaleX(.7)}
+  8%{opacity:1}
+  34%{opacity:0;transform:translate3d(420px,262px,0) rotate(32deg) scaleX(1.08)}
+  100%{opacity:0;transform:translate3d(420px,262px,0) rotate(32deg) scaleX(1.08)}
+}
+
+/* Mobile adjusts aurora & starfall softly */
+@media (max-width:767px){
+  .au-curtain{width:210vw;left:-55vw;height:68vh}
+  .sf-star{width:110px}
+}
+@media (prefers-reduced-motion:reduce){
+  .au-curtain,.au-stars,.sf-twinkles,.sf-star{animation:none!important}
+  .sf-star{opacity:.35!important}
+}
+
+/* =====================================================================================================
+   v9.1: Liquid Glass polish on segmented tabs (Chats | Petals), search bar & mobile bottom Aurora wave.
+   ===================================================================================================== */
+[data-apple="true"] .stabs,
+[data-apple="true"] .cv-seg{
+  background:rgba(255,255,255,.32);
+  backdrop-filter:blur(26px) saturate(195%) brightness(1.05);
+  -webkit-backdrop-filter:blur(26px) saturate(195%) brightness(1.05);
+  border:1px solid var(--lg-border);
+  border-radius:999px;
+  padding:.24rem;
+  box-shadow:inset 0 1px 2px rgba(15,13,33,.06), inset 0 -1px 0 rgba(255,255,255,.45), 0 4px 14px -6px rgba(15,13,33,.10);
+}
+[data-apple="true"][data-theme="dark"] .stabs,
+[data-apple="true"][data-theme="dark"] .cv-seg{
+  background:rgba(255,255,255,.06);
+  border-color:rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.08);
+}
+[data-apple="true"] .stab,
+[data-apple="true"] .cv-t{
+  border-radius:999px;
+  transition:background .28s var(--ease-out-expo), box-shadow .28s var(--ease-out-expo), color .2s var(--ease-smooth), transform .2s var(--ease-out-expo);
+}
+[data-apple="true"] .stab.on,
+[data-apple="true"] .cv-t.on{
+  background:linear-gradient(155deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.64) 100%);
+  border:1px solid rgba(255,255,255,.90);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 0 -1px 0 rgba(255,255,255,.35),
+    0 4px 12px -4px rgba(15,13,33,.16);
+  color:var(--tx);
+}
+[data-apple="true"][data-theme="dark"] .stab.on,
+[data-apple="true"][data-theme="dark"] .cv-t.on{
+  background:linear-gradient(155deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.08) 100%);
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30), 0 4px 12px -4px rgba(0,0,0,.45);
+  color:var(--tx);
+}
+[data-apple="true"] .stab:active,
+[data-apple="true"] .cv-t:active{transform:scale(.96)}
+
+/* Matching Liquid Glass pill search input inside sidebar */
+[data-apple="true"] .sbox{
+  background:rgba(255,255,255,.42);
+  border:1px solid var(--lg-border);
+  border-radius:999px;
+  box-shadow:inset 0 1px 2px rgba(15,13,33,.05), inset 0 -1px 0 rgba(255,255,255,.55);
+}
+[data-apple="true"][data-theme="dark"] .sbox{
+  background:rgba(255,255,255,.06);
+  border-color:rgba(255,255,255,.14);
+}
+
+/* Mobile: pin the silky Aurora wave softly at the bottom just like Silk Mist */
+@media (max-width:767px){
+  .au-svg{
+    top:auto!important;
+    bottom:-4vh!important;
+    left:-18vw!important;
+    width:136vw!important;
+    transform:none!important;
+  }
+  .au-mist{
+    background:
+      radial-gradient(62% 38% at 30% 88%, rgba(108,99,255,.24) 0%, transparent 74%),
+      radial-gradient(58% 36% at 72% 86%, rgba(212,91,192,.22) 0%, transparent 74%),
+      radial-gradient(52% 32% at 50% 94%, rgba(255,138,120,.20) 0%, transparent 76%);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .au-wave,.au-mist{animation:none!important}
+}
+
+/* =====================================================================================================
+   v10: UI/UX Playbook (uxpeak) refinements
+   - Tap targets >= 48px (3rem) & generous spacing on touch/mobile (p. 8–9)
+   - Elevated dropdowns with subtle tinted icon tiles (p. 10–11)
+   - Clear proximity grouping in settings forms (8px label->field, 32px between groups, p. 12)
+   - Ideal line length (<= 68ch), left-aligned body blocks, soft dark ink, 120%/165% leading (p. 13–16)
+   - Field lengths matched to expected content (#nameEdit, #mName, p. 17)
+   - Bottom-friendly full-width modal CTAs on mobile (thumb zone, p. 5–6)
+   ===================================================================================================== */
+
+/* Typography hierarchy & soft contrast (p. 13–16): never pure black, 120% heading vs 165% body */
+h1,h2,h3,.md h1,.md h2,.md h3{
+  line-height:1.2;
+  letter-spacing:-.02em;
+  color:var(--tx);
+}
+.md{
+  font-size:15.5px;
+  line-height:1.65;
+  text-align:left;
+}
+.md>p,.md>ul,.md>ol,.md>blockquote,.pane>p{
+  max-width:68ch;
+  text-align:left;
+}
+.btn,.dbtn{
+  font-size:14.5px;
+  font-weight:600;
+}
+
+/* Proximity in Settings forms (p. 12): 8px label->field, 32px between distinct groups */
+.pane .lab{
+  margin:2rem 0 .5rem;
+}
+.pane .lab:first-child{
+  margin-top:0;
+}
+.pane .field + .lab,
+.pane .opts + .lab,
+.pane .chips + .lab,
+.pane .sw + .lab{
+  margin-top:2rem;
+}
+
+/* Input widths matched to expected input length (p. 17) */
+#nameEdit{
+  max-width:18rem;
+}
+#mName{
+  max-width:22rem;
+}
+
+/* Elevated dropdown menus with soft tinted icon tiles (p. 10–11) */
+.ctx button .icon,
+.sitem .icon{
+  width:2rem;
+  height:2rem;
+  padding:.42rem;
+  border-radius:.55rem;
+  background:var(--acc-soft);
+  color:var(--acc);
+  flex:none;
+}
+.ctx button.dg .icon{
+  background:rgba(232,100,107,.12);
+  color:#e8646b;
+}
+.ctx button{
+  gap:.72rem;
+  padding:.48rem .65rem;
+  border-radius:.7rem;
+}
+.ctx button .icon[style*="margin-left:auto"],
+.ctx button svg:last-child:not(:first-child){
+  width:1.1rem;
+  height:1.1rem;
+  padding:0;
+  background:none;
+}
+[data-apple="true"] .ctx button .icon,
+[data-apple="true"] .sitem .icon{
+  border-radius:.62rem;
+}
+
+/* Stat cards: emphasize figure over label (p. 1) */
+.stat .sl{
+  font-size:.76rem;
+  font-weight:500;
+  letter-spacing:.01em;
+  color:var(--mu);
+}
+.stat b{
+  font-size:2.35rem;
+  line-height:1.05;
+  font-weight:700;
+  color:var(--tx);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Touch & mobile tap targets >= 48px (3rem) with breathing room (p. 5–6, 8–9) */
+@media (pointer:coarse){
+  .ibtn,.send{
+    width:3rem;
+    height:3rem;
+  }
+  .expand-btn{
+    width:2.75rem;
+    height:2.75rem;
+  }
+  .top .effort.in-top{
+    min-height:2.75rem;
+    height:auto;
+    padding:.45rem .8rem .45rem .65rem;
+  }
+  .crow{
+    gap:.55rem;
+  }
+  .opt{
+    min-height:3.25rem;
+    padding:.75rem .95rem;
+  }
+  .ctx button,.sitem{
+    min-height:3rem;
+  }
+  .act{
+    min-width:2.75rem;
+    min-height:2.75rem;
+  }
+  .btn,.dbtn{
+    min-height:3rem;
+  }
+}
+
+/* Mobile modal thumb zone: easy full-width primary action (p. 5–6) */
+@media (max-width:640px){
+  dialog.card .btn.p{
+    width:100%;
+    min-height:3rem;
+  }
+}
+
+/* ---------- Unified Model + Reasoning Popover (v19) ---------- */
+.effort.is-aurum .icon{color:#D48A2B}
+[data-theme="dark"] .effort.is-aurum .icon{color:#F2B85E}
+.effort.is-aurum{border-color:color-mix(in srgb,#D48A2B 30%,var(--line))}
+[data-theme="dark"] .effort.is-aurum{border-color:color-mix(in srgb,#F2B85E 30%,var(--line))}
+.effort #effortLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:13.5rem}
+@media (max-width:767px){
+  .effort.in-top #effortLbl{max-width:8.2rem}
+  .effort.in-top{padding:.26rem .52rem;font-size:.74rem;gap:.3rem}
+}
+
+.mpop{
+  position:fixed;z-index:960;min-width:16.5rem;max-width:min(19.5rem,calc(100vw - 1.25rem));
+  padding:.38rem;border-radius:1rem;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);
+  box-shadow:0 16px 40px -10px rgba(15,17,32,.18),0 4px 12px rgba(15,17,32,.07);
+  opacity:0;transform:translateY(8px) scale(.97);
+  transition:opacity .22s cubic-bezier(.16,1,.3,1),transform .26s cubic-bezier(.16,1,.3,1);
+  transform-origin:bottom right;
+}
+.mpop.from-above{transform:translateY(-8px) scale(.97);transform-origin:top right}
+.mpop.is-open{opacity:1;transform:translateY(0) scale(1)}
+.mpop.is-closing{opacity:0;transform:translateY(6px) scale(.97);pointer-events:none}
+.mpop.from-above.is-closing{transform:translateY(-6px) scale(.97)}
+
+.mpop-head{font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--mute);padding:.42rem .62rem .26rem}
+.mpop-sep{height:1px;background:var(--line);margin:.3rem .4rem}
+.mpop-item{
+  width:100%;display:flex;align-items:center;gap:.65rem;text-align:left;
+  padding:.52rem .6rem;border-radius:.72rem;border:0;background:transparent;
+  color:var(--ink);cursor:pointer;position:relative;
+  transition:background .16s ease,color .16s ease;
+}
+.mpop-item:hover,.mpop-item:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent);outline:none}
+.mpop-item.on{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.mpop-item.is-aurum.on{background:color-mix(in srgb,#D48A2B 12%,transparent)}
+.mpop-ic{
+  width:1.95rem;height:1.95rem;border-radius:.55rem;flex:none;
+  display:grid;place-items:center;
+  background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);
+}
+.mpop-item.is-aurum .mpop-ic{background:color-mix(in srgb,#D48A2B 14%,transparent);color:#D48A2B}
+[data-theme="dark"] .mpop-item.is-aurum .mpop-ic{color:#F2B85E}
+.mpop-ic .icon{width:1rem;height:1rem}
+.mpop-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.08rem}
+.mpop-txt b{font-size:.86rem;font-weight:600;line-height:1.25}
+.mpop-txt small{font-size:.73rem;color:var(--mute);line-height:1.3}
+.mpop-chk{width:1rem;height:1rem;color:var(--acc);flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
+.mpop-item.is-aurum .mpop-chk{color:#D48A2B}
+[data-theme="dark"] .mpop-item.is-aurum .mpop-chk{color:#F2B85E}
+.mpop-val{font-size:.76rem;color:var(--mute);font-weight:500;white-space:nowrap}
+.mpop-chev{width:.95rem;height:.95rem;color:var(--mute);flex:none;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.mpop-trig.is-sub-open .mpop-chev{transform:rotate(90deg)}
+
+.mpop-trig-wrap{position:relative}
+.mpop-sub{
+  position:absolute;top:-.38rem;right:calc(100% + .45rem);min-width:14.75rem;
+  padding:.35rem;border-radius:.95rem;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);
+  box-shadow:0 16px 40px -10px rgba(15,17,32,.20),0 4px 12px rgba(15,17,32,.08);
+  opacity:0;visibility:hidden;transform:translateX(8px) scale(.97);pointer-events:none;
+  transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .22s cubic-bezier(.16,1,.3,1),visibility .18s;
+}
+.mpop-sub.on-right{right:auto;left:calc(100% + .45rem);transform:translateX(-8px) scale(.97)}
+.mpop-sub.bottom-align{top:auto;bottom:-.38rem;transform-origin:bottom right}
+.mpop-sub::before{content:"";position:absolute;top:0;bottom:0;right:-.6rem;width:.65rem}
+.mpop-sub.on-right::before{right:auto;left:-.6rem}
+.mpop-trig-wrap.is-sub-open .mpop-sub{
+  opacity:1;visibility:visible;transform:translateX(0) scale(1);pointer-events:auto;
+}
+
+@media (max-width:640px){
+  .mpop-sub{
+    position:static;min-width:0;margin:.25rem 0 0;padding:.25rem 0 0;
+    border:0;border-top:1px solid var(--line);border-radius:0;
+    box-shadow:none;background:transparent;
+    display:none;opacity:1;visibility:visible;transform:none;pointer-events:auto;
+  }
+  .mpop-sub::before{display:none}
+  .mpop-trig-wrap.is-sub-open .mpop-sub{display:block}
+}
+
+[data-apple="true"] .mpop,
+[data-apple="true"] .mpop-sub{
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(28px) saturate(190%);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  border-color:rgba(255,255,255,.68);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 18px 46px -12px rgba(24,28,58,.20);
+}
+[data-apple="true"][data-theme="dark"] .mpop,
+[data-apple="true"][data-theme="dark"] .mpop-sub{
+  background:rgba(24,26,38,.74);
+  border-color:rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 48px -12px rgba(0,0,0,.52);
+}
+@media (max-width:640px){
+  [data-apple="true"] .mpop-sub{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+}
+
+/* ---------- Aurum Preview Selection Easter Egg (temporary gold glow on chat bar) ---------- */
+@keyframes aurumComposerGlow{
+  0%{
+    border-color:var(--line);
+    box-shadow:0 0 0 0 rgba(212,138,43,0),0 10px 30px -12px rgba(212,138,43,0);
+  }
+  26%{
+    border-color:rgba(232,175,68,.92);
+    box-shadow:0 0 0 2px rgba(246,196,83,.28),0 0 28px 2px rgba(246,196,83,.34),0 12px 34px -10px rgba(212,138,43,.28);
+  }
+  60%{
+    border-color:rgba(246,196,83,.58);
+    box-shadow:0 0 0 1px rgba(246,196,83,.16),0 0 20px 0 rgba(246,196,83,.18),0 10px 26px -12px rgba(212,138,43,.16);
+  }
+  100%{
+    border-color:var(--line);
+    box-shadow:0 0 0 0 rgba(212,138,43,0),0 10px 30px -12px rgba(212,138,43,0);
+  }
+}
+@keyframes aurumComposerGlowDark{
+  0%{
+    border-color:rgba(255,255,255,.12);
+    box-shadow:0 0 0 0 rgba(242,184,94,0),0 0 0 0 rgba(242,184,94,0);
+  }
+  26%{
+    border-color:rgba(246,200,104,.90);
+    box-shadow:0 0 0 2px rgba(246,200,104,.26),0 0 34px 3px rgba(242,184,94,.32),0 12px 36px -8px rgba(212,138,43,.30);
+  }
+  60%{
+    border-color:rgba(246,200,104,.52);
+    box-shadow:0 0 0 1px rgba(246,200,104,.14),0 0 22px 0 rgba(242,184,94,.16);
+  }
+  100%{
+    border-color:rgba(255,255,255,.12);
+    box-shadow:0 0 0 0 rgba(242,184,94,0),0 0 0 0 rgba(242,184,94,0);
+  }
+}
+.composer.aurum-flash{
+  animation:aurumComposerGlow 1.65s cubic-bezier(.16,1,.3,1) 1;
+}
+[data-theme="dark"] .composer.aurum-flash{
+  animation:aurumComposerGlowDark 1.65s cubic-bezier(.16,1,.3,1) 1;
+}
+@media (prefers-reduced-motion:reduce){
+  .composer.aurum-flash{animation:none}
+}
+/* ---------- Fallback model indicator ---------- */
+.fb-badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:500;color:var(--mute);padding:.16rem .5rem;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent);margin-top:.35rem}
+.fb-badge .icon{width:.76rem;height:.76rem;opacity:.8}
+/* ---------- Holiday Snowfall Overlay ---------- */
+.snow-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;opacity:0;transition:opacity .65s cubic-bezier(.16,1,.3,1)}
+.snow-canvas.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.snow-canvas{display:none!important}}
