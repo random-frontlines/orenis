@@ -7,6 +7,12 @@ let db, chatId = null, busy = false, pending = [], busyChat = null, thEl = null,
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EFF = [["light", "effL", "Light", "effLd", "Almost no reasoning, fastest"], ["medium", "effM", "Medium", "effMd", "Balanced speed and quality"], ["high", "effH", "High", "effHd", "Thinks deeper, step by step"], ["max", "effX", "Max", "effXd", "Most thorough, slowest"], ["ultra", "effU", "Ultra", "effUd", "Max, plus independent solvers and code checks. Slower, counts as 5 messages"]];
 const effName = id => { const e = EFF.find(x => x[0] === id); return T(e[1], e[2]); };
+const MODELS = [
+  { id: "cobalt", name: "Orenis Cobalt 1.2", short: "Cobalt 1.2", icon: "sparkle", descKey: "modCobaltD", descEn: "Fast, everyday intelligence with full tools" },
+  { id: "aurum-preview", name: "Aurum Preview", short: "Aurum Preview", icon: "wand", descKey: "modAurumD", descEn: "Next-gen preview reasoning model" }
+];
+let curModel = MODELS.some(m => m.id === ls("orenis_model")) ? ls("orenis_model") : "cobalt";
+const modelOf = id => MODELS.find(m => m.id === id) || MODELS[0];
 const uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 /* ---------- i18n: English is the in-code default; other languages live here ---------- */
@@ -16,11 +22,11 @@ es: { newChat: "Nuevo chat", today: "Hoy", prev: "Últimos 7 días", older: "Ant
 Object.assign(L.ko, { effL: "라이트", effLd: "추론을 거의 하지 않고 가장 빠르게", effU: "울트라", effUd: "최대 + 독립 풀이와 코드 검증. 더 느리고 메시지 5개로 계산", vKept: "독립 풀이 {s}개와 코드 검증 {c}회로 교차 확인: 수정할 부분 없음", vFixed: "독립 풀이 {s}개와 코드 검증 {c}회로 교차 확인 후 답변을 바로잡았습니다", thoughtM: "{m}분 {s}초 동안 생각함", eCost: "울트라는 메시지 {n}개로 계산됩니다.", eUltra: "울트라는 안정적인 실시간 연결이 필요해요. 대신 최대를 사용해 보세요.", limSrv: "사용량 한도는 서버에서 적용됩니다.", limOff: "사용량 한도가 이 브라우저에서만 계산됩니다. 서버에서 적용하려면 DB라는 이름의 D1 데이터베이스를 연결하세요.", ph: "Orenis에게 무엇이든 물어보세요 · /로 스킬 선택", sk_design: "PDF 디자인", cvDesign: "디자인", cvEdit: "미리보기에서 텍스트 직접 수정", cvNote: "Orenis에게 보낼 메모: 미리보기에서 요소를 클릭하세요", cvPdf: "PDF로 저장", cvPdfHint: "인쇄 창에서 대상을 'PDF로 저장'으로 선택하세요", cvAdd: "추가", cvNoteOn: "메모 대상", cvNotePh: "무엇을 바꿀까요?", cvSendNotes: "메모 보내기", sd_research: "여러 번 검색한 뒤 출처가 있는 보고서 작성", sd_search: "웹에서 찾아보기", sd_pdf: "다운로드할 일반 PDF 문서", sd_word: "다운로드할 Word 문서", sd_image: "이미지 생성", sd_petal: "페이지, 앱, 문서, 코드 파일 만들기", sd_design: "수정하고 PDF로 저장할 수 있는 포스터·이력서·슬라이드 디자인", sd_python: "코드를 실행해 계산·분석·차트", sd_sum: "텍스트나 파일 요약", sd_tr: "번역", copyMd: "\ub9c8\ud06c\ub2e4\uc6b4\uc73c\ub85c \ubcf5\uc0ac", eBlocked: "Orenis가 저장소를 업데이트하는 중입니다. 다른 Orenis 탭을 닫으면 이 페이지가 자동으로 이어집니다.", cvTitle: "페탈", cvNew: "새 페탈", openCanvas: "페탈 열기", inCanvas: "페탈로 열기", canvasing: "페탈 작성 중", skCanvas: "페탈", skCanvasD: "페이지·문서·코드 파일이 파일로 나을 때 Orenis가 알아서 페탈로 만들어 줍니다. 옆 패널에서 보고 수정할 수 있어요.", cvAsk: "Orenis에게 수정 요청…",
   tChats: "채팅", tPetals: "페탈", petals: "페탈", addPetal: "페탈을 입력으로 추가", newPetal: "빈 페탈 만들기", pickT: "페탈 추가", pickD: "Orenis가 읽고, 원하면 수정해 줍니다.", noPetals: "아직 페탈이 없어요", noPetalsD: "Orenis가 페이지, 문서, 코드 파일을 만들면 여기에 모입니다.", makePetal: "페탈 만들기", noMatchP: "일치하는 페탈이 없어요", searchP: "페탈 검색", petalGone: "삭제된 페탈입니다", openP: "열기", delqP: "\"{t}\" 페탈을 삭제할까요?", petaling: "페탈 작성 중", pying: "파이썬 실행 중", asking: "질문 준비 중",
   askOther: "직접 입력…", askGo: "계속", askSkip: "알아서 정해 주세요", askDone: "답변함", ranPy: "파이썬", noOut: "(출력 없음)", ranFail: "오류", skPy: "파이썬 실행", skPyD: "안전한 샌드박스에서 코드를 실행해 계산, 데이터 분석, 그래프를 그립니다.", skAsk: "되묻기", skAskD: "요청이 불분명하면 시작하기 전에 짧은 질문을 몇 가지 합니다.", sk_petal: "페탈로 만들기", sk_python: "파이썬 실행",
-  cvEmpty: "비어 있는 페탈입니다. Orenis에게 채워 달라고 하거나 코드 탭에 직접 입력하세요.", cvSlow: "미리보기를 불러오는 데 오래 걸리고 있어요.", cvBlank: "미리보기가 비어 보입니다. 잠시 걸리거나 코드에 오류가 있을 수 있어요.", cvReload: "새로고침", cvViewCode: "코드 보기" });
+  cvEmpty: "비어 있는 페탈입니다. Orenis에게 채워 달라고 하거나 코드 탭에 직접 입력하세요.", cvSlow: "미리보기를 불러오는 데 오래 걸리고 있어요.", cvBlank: "미리보기가 비어 보입니다. 잠시 걸리거나 코드에 오류가 있을 수 있어요.", cvReload: "새로고침", cvViewCode: "코드 보기", model: "모델", modCobaltD: "빠르고 균형 잡힌 기본 모델, 모든 도구 지원", modAurumD: "차세대 프리뷰 추론 모델", aurumLeft: "오늘 {n}/{m} 남음", subagent1: "서브에이전트 1개 실행됨", subagentsN: "서브에이전트 {n}개 실행됨", eAurumDay: "Aurum Preview 일일 한도({m}회)에 도달했습니다. {t}에 초기화됩니다.", fallbackStep: "기본 모델 혼잡 — 대체 모델로 전환됨", fallbackUsed: "대체 모델 사용됨", snow: "눈 효과", snowD: "배경에 잔잔한 겨울 눈을 표시합니다." });
 Object.assign(L.es, { effL: "Ligero", effLd: "Casi sin razonamiento, lo más rápido", effU: "Ultra", effUd: "Máx, más resolutores independientes y comprobaciones con código. Más lento, cuenta como 5 mensajes", vKept: "Verificado con {s} soluciones independientes y {c} comprobaciones de código: sin cambios", vFixed: "Verificado ({s} soluciones independientes, {c} comprobaciones de código) y corregido", thoughtM: "Pensó {m} min {s} s", eCost: "Ultra cuenta como {n} mensajes.", eUltra: "Ultra necesita una conexión en vivo estable; Máx es una buena alternativa.", limSrv: "El servidor aplica los límites de uso.", limOff: "Los límites de uso se cuentan solo en este navegador. Conecta una base de datos D1 llamada DB para aplicarlos en el servidor.", ph: "Pregunta lo que quieras a Orenis, o escribe / para habilidades", sk_design: "Diseñar un PDF", cvDesign: "Diseño", cvEdit: "Editar el texto en la vista previa", cvNote: "Notas para Orenis: haz clic en un elemento de la vista previa", cvPdf: "Guardar como PDF", cvPdfHint: "En la ventana de impresión elige «Guardar como PDF»", cvAdd: "Añadir", cvNoteOn: "Nota sobre", cvNotePh: "¿Qué debería cambiar?", cvSendNotes: "Enviar notas", sd_research: "Muchas búsquedas y un informe con fuentes", sd_search: "Buscar algo en la web", sd_pdf: "Un PDF sencillo para descargar", sd_word: "Un documento Word para descargar", sd_image: "Generar una imagen", sd_petal: "Crear una página, app, documento o archivo de código", sd_design: "Un póster, currículum o presentación diseñados, editables y exportables a PDF", sd_python: "Ejecutar código para calcular, analizar o graficar", sd_sum: "Resumir un texto o archivo", sd_tr: "Traducir", copyMd: "Copiar como Markdown", eBlocked: "Orenis está actualizando su almacenamiento. Cierra tus otras pestañas de Orenis y esta página continuará sola.", cvTitle: "Pétalo", cvNew: "Nuevo pétalo", openCanvas: "Abrir pétalo", inCanvas: "Abrir como pétalo", canvasing: "Escribiendo un pétalo", skCanvas: "Pétalos", skCanvasD: "Orenis decide cuándo una página, un documento o un archivo de código es mejor como pétalo: un archivo que ves, editas y reutilizas en un panel lateral.", cvAsk: "Pídele a Orenis un cambio…",
   tChats: "Chats", tPetals: "Pétalos", petals: "Pétalos", addPetal: "Añadir un pétalo como entrada", newPetal: "Nuevo pétalo en blanco", pickT: "Añadir un pétalo", pickD: "Orenis lo leerá y puede modificarlo por ti.", noPetals: "Aún no hay pétalos", noPetalsD: "Cuando Orenis cree una página, un documento o un archivo de código, aparecerá aquí.", makePetal: "Crear un pétalo", noMatchP: "Ningún pétalo coincide", searchP: "Buscar pétalos", petalGone: "Este pétalo fue eliminado", openP: "Abrir", delqP: "¿Eliminar el pétalo «{t}»?", petaling: "Escribiendo un pétalo", pying: "Ejecutando Python", asking: "Preparando unas preguntas",
   askOther: "Escribe otra…", askGo: "Continuar", askSkip: "Decide tú", askDone: "Respondido", ranPy: "Python", noOut: "(sin salida)", ranFail: "Error", skPy: "Ejecutar Python", skPyD: "Deja que Orenis ejecute código en un entorno seguro para calcular, analizar datos y dibujar gráficos.", skAsk: "Hacer preguntas", skAskD: "Si una petición no está clara, Orenis hace unas preguntas rápidas antes de empezar.", sk_petal: "Crear un pétalo", sk_python: "Ejecutar Python",
-  cvEmpty: "Este pétalo está vacío. Pídele a Orenis que lo rellene o escribe en la pestaña Código.", cvSlow: "La vista previa tarda mucho en cargar.", cvBlank: "La vista previa parece vacía. Puede tardar un momento o el código tiene un error.", cvReload: "Recargar", cvViewCode: "Ver código" });
+  cvEmpty: "Este pétalo está vacío. Pídele a Orenis que lo rellene o escribe en la pestaña Código.", cvSlow: "La vista previa tarda mucho en cargar.", cvBlank: "La vista previa parece vacía. Puede tardar un momento o el código tiene un error.", cvReload: "Recargar", cvViewCode: "Ver código", model: "Modelo", modCobaltD: "Inteligencia rápida para el día a día con todas las herramientas", modAurumD: "Modelo de razonamiento en vista previa", aurumLeft: "Quedan {n}/{m} hoy", subagent1: "1 subagente creado", subagentsN: "{n} subagentes creados", eAurumDay: "Alcanzaste el límite diario de Aurum Preview ({m}/día). Se reinicia {t}.", fallbackStep: "Modelo principal ocupado — se usó modelo de respaldo", fallbackUsed: "Se usó un modelo de respaldo", snow: "Nieve", snowD: "Muestra una suave nevada festiva en el fondo." });
 let lang = ls("orenis_lang") || (/^ko/i.test(navigator.language) ? "ko" : /^es/i.test(navigator.language) ? "es" : "en");
 const T = (k, en, v = {}) => { let s = L[lang]?.[k] ?? en; for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
 function applyLang() {
@@ -77,7 +83,7 @@ const fmt = d => d.toLocaleString([lang], { weekday: "short", hour: "numeric", m
    and adopts the numbers the Worker sends back, so Settings shows the real count and clearing browser data can't reset it. */
 const did = () => { let v = ls("orenis_did"); if (!/^[\w-]{16,64}$/.test(v || "")) { v = (crypto.randomUUID ? crypto.randomUUID() : uid() + uid()).replace(/[^\w-]/g, ""); ls("orenis_did", v); } return v; };
 const tzo = () => -new Date().getTimezoneOffset();
-function syncUsage(u) { if (!u) return; if (Array.isArray(u.hits)) ls("orenis_hits", JSON.stringify(u.hits)); if (Array.isArray(u.imgs)) ls("orenis_imgs", JSON.stringify(u.imgs)); renderUsage(); }
+function syncUsage(u) { if (!u) return; if (Array.isArray(u.hits)) ls("orenis_hits", JSON.stringify(u.hits)); if (Array.isArray(u.imgs)) ls("orenis_imgs", JSON.stringify(u.imgs)); if (Array.isArray(u.aurum)) ls("orenis_aurum_hits", JSON.stringify(u.aurum)); if (u.aurumDay) ls("orenis_aurum_cap", String(u.aurumDay)); renderUsage(); }
 async function pullUsage() { try { const r = await fetch(PROXY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: "usage", did: did(), tzo: tzo() }) }); syncUsage((await r.json()).usage); } catch {} }
 function renderUsage() {
   const u = usage(), dl = Math.max(0, LIM.day - u.d.length), wl = Math.max(0, LIM.win - u.w.length), il = imgLeft();
@@ -108,7 +114,7 @@ const setEmpty = b => {
   const prevEmpty = stage.classList.contains("empty");
   if (prevEmpty === b) { app?.classList.toggle("is-chatting", !b); return; }
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const beforeTop = dock && !reduce ? dock.getBoundingClientRect().top : null;
+  const beforeTop = dock && !reduce && !_mobileMQ.matches ? dock.getBoundingClientRect().top : null;
   stage.classList.toggle("empty", b);
   app?.classList.toggle("is-chatting", !b);
   if (beforeTop !== null && dock) {
@@ -149,6 +155,7 @@ function plain(node) { // readable copy: math becomes its TeX source, code-copy 
   c.style.cssText = "position:fixed;left:-9999px;top:0;width:40rem"; document.body.append(c); const t = c.innerText.trim(); c.remove(); return t;
 }
 function setTheme(t) { document.documentElement.dataset.theme = t; ls("orenis_theme", t); if (typeof renderOpts === "function") renderOpts(); $("#themeIcon").innerHTML = ic(t === "dark" ? "sun" : "moon"); }
+function setBg(b) { document.documentElement.dataset.bg = b; ls("orenis_bg", b); if (typeof renderOpts === "function") renderOpts(); }
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 
 /* ---------- Rendering ---------- */
@@ -229,6 +236,7 @@ function bubble(m, o = {}) {
   (m.imgs || []).forEach(im => { const f = el("figure", "gimg"), i = el("img"), a = el("div", "acts"); i.src = URL.createObjectURL(im.blob); i.alt = "Image"; a.append(actBtn(T("download", "Download"), "download", () => saveBlob("orenis-image." + ((im.mime || "image/png").split("/")[1] || "png"), im.mime, im.blob))); f.append(i, a); extra.append(f); });
   (m.docs || []).forEach(d => extra.append(docCard(d)));
   if (m.verified && m.verified.solvers > 0) extra.append(verifiedLine(m.verified));
+  if (m.fallback) { const fb = el("div", "fb-badge"); fb.append(svg("refresh", "icon"), T("fallbackUsed", "Fallback model used")); extra.append(fb); }
   (m.runs || []).forEach(r => extra.append(runCard(r)));
   (m.petals || []).forEach(r => extra.append(petalCard(r)));
   if (m.canvas) extra.append(petalCard({ id: "lg" + (m.id ?? ""), title: m.canvas.title || "Petal", type: m.canvas.type, legacy: m.canvas }));
@@ -282,6 +290,9 @@ const MODES = [
 const getJSON = (k, d) => { try { return JSON.parse(ls(k) || d); } catch { return JSON.parse(d); } };
 const customModes = () => getJSON("orenis_modes", "[]");
 /* Images are free but come from a shared daily pool, so each person gets a few a day */
+const aurumCap = () => Math.max(1, Number(ls("orenis_aurum_cap")) || 5);
+const aurumTimes = () => { const mid = new Date(); mid.setHours(0, 0, 0, 0); return getJSON("orenis_aurum_hits", "[]").filter(t => t >= mid.getTime()); };
+const aurumLeft = () => Math.max(0, aurumCap() - aurumTimes().length);
 const IMG_CAP = 6, imgTimes = () => { const mid = new Date(); mid.setHours(0, 0, 0, 0); return getJSON("orenis_imgs", "[]").filter(t => t >= mid.getTime()); }, imgLeft = () => Math.max(0, IMG_CAP - imgTimes().length);
 const allModes = () => [...MODES.map(m => ({ id: m[0], icon: m[1], k: m[2], en: m[3], dk: m[4], den: m[5], ins: m[6] })), ...customModes().map(m => ({ id: m.id, icon: "sparkle", name: m.name, ins: m.ins }))];
 const modeOf = id => allModes().find(m => m.id === id) || allModes()[0];
@@ -582,8 +593,12 @@ async function openChat(id) {
   feed.scrollTop = feed.scrollHeight; $("#jump").hidden = true; renderList(); closeSide();
 }
 const grp = t => { const d = new Date(); d.setHours(0, 0, 0, 0); const a = d.getTime(); return t >= a ? T("today", "Today") : t >= a - 6 * 864e5 ? T("prev", "Previous 7 days") : T("older", "Older"); };
+let _ctxCloseTimer = 0;
 function showCtx(items, x, y, above = false) {
-  const m = $("#ctx"); m.innerHTML = "";
+  const m = $("#ctx");
+  if (_ctxCloseTimer) { clearTimeout(_ctxCloseTimer); _ctxCloseTimer = 0; }
+  m.classList.remove("is-open", "is-closing", "from-below", "from-above");
+  m.innerHTML = "";
   items.forEach(it => {
     if (it.head) return m.append(el("div", "hd", it.head));
     const b = el("button", it.danger ? "dg" : ""), t = el("span"); t.append(el("span", "", it.label)); if (it.desc) t.append(el("small", "", it.desc));
@@ -593,10 +608,28 @@ function showCtx(items, x, y, above = false) {
   m.setAttribute("role", "menu"); m.querySelectorAll("button").forEach(b => b.setAttribute("role", "menuitem")); ctxFrom = document.activeElement;
   m.hidden = false; const w = m.offsetWidth, h = m.offsetHeight, top = above ? y - h - 8 : y;
   m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px"; m.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + "px";
+  m.classList.add(above ? "from-below" : "from-above");
+  m.getBoundingClientRect(); // force reflow so transition always plays cleanly
+  m.classList.add("is-open");
   m.querySelector("button")?.focus(); // keyboard users land in the menu
 }
-let ctxFrom = null;
-function hideCtx() { $("#ctx").hidden = true; }
+function hideCtx() {
+  const m = $("#ctx");
+  if (m.hidden) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    m.classList.remove("is-open", "is-closing");
+    m.hidden = true;
+    return;
+  }
+  m.classList.remove("is-open");
+  m.classList.add("is-closing");
+  if (_ctxCloseTimer) clearTimeout(_ctxCloseTimer);
+  _ctxCloseTimer = setTimeout(() => {
+    m.classList.remove("is-closing");
+    m.hidden = true;
+    _ctxCloseTimer = 0;
+  }, 170);
+}
 $("#ctx").addEventListener("keydown", e => { // arrow keys move, Esc closes and gives focus back to what opened it
   const it = [...$("#ctx").querySelectorAll("button")], i = it.indexOf(document.activeElement);
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length]?.focus(); }
@@ -693,6 +726,8 @@ function onStep(th, ev) { // real progress events streamed by the Worker
   else if (ev.s === "image") th.step(T("imaging", "Creating an image"));
   else if (ev.s === "stage") th.step(ev.t); // Ultra: one line per stage of the deep reasoning
   else if (ev.s === "petal") th.step(T("petaling", "Writing a Petal"));
+  else if (ev.s === "subagent") th.step(ev.count > 1 ? T("subagentsN", "Spawned {n} subagents", { n: ev.count }) : T("subagent1", "Spawned 1 subagent"));
+  else if (ev.s === "fallback") th.step(T("fallbackStep", "Primary busy — switched to fallback model"));
   else if (ev.s === "python") th.step(T("pying", "Running Python"));
   else if (ev.s === "ask") th.step(T("asking", "Preparing a few questions"));
   else if (ev.s === "write") th.step(T("writing", "Writing the answer"));
@@ -726,7 +761,7 @@ async function submit(text, files, regen = false, skill = null) {
     const prior = all.slice(-13, -1).map(m => ({ role: m.role, text: m.text + (m.ask ? "\n\n[I asked: " + m.ask.questions.map(q => q.question + " (" + q.options.join(" / ") + ")").join(" | ") + "]" : ""), files: (m.files || []).map(f => ({ name: f.name })) })), asked = !!all[all.length - 2]?.ask; // never interrogate twice in a row
     let t = last.text, media = [];
     for (const f of last.files || []) { if (!f.blob) continue; if (isText(f)) t += `\n\n[${f.petal ? `Petal: ${f.name} (id ${f.petal})` : `File: ${f.name}`}]\n\`\`\`\n${(await f.blob.text()).slice(0, f.petal ? 60000 : 20000)}\n\`\`\``; else media.push({ name: f.name, mime: f.type, data: await b64(f.blob) }); }
-    const payload = { messages: [...prior, { role: "user", text: t, files: media }], name: ls("orenis_name"), lang, effort: last.skill === "research" ? "max" : effort, mode: modeOf(curMode).ins || "", facts: ls("orenis_sk_mem") !== "0" ? getFacts() : [], remember: ls("orenis_sk_mem") !== "0", petalTool: ls("orenis_sk_canvas") !== "0", python: ls("orenis_sk_py") !== "0", ask: ls("orenis_sk_ask") !== "0", noAsk: asked, did: did(), tzo: tzo(), rid: uid(), petals: chatPetals.map(p => ({ id: p.id, title: p.title, type: p.type, language: p.language, page: p.page })), petalCtx: petalCtx(), images: ls("orenis_sk_img") !== "0" && imgLeft() > 0, imgCapped: imgLeft() <= 0, instructions: ls("orenis_instr") || "", skill: last.skill || null, search: ls("orenis_sk_web") !== "0", docs: ls("orenis_sk_doc") !== "0" };
+    const payload = { model: curModel, messages: [...prior, { role: "user", text: t, files: media }], name: ls("orenis_name"), lang, effort: last.skill === "research" ? "max" : effort, mode: modeOf(curMode).ins || "", facts: ls("orenis_sk_mem") !== "0" ? getFacts() : [], remember: ls("orenis_sk_mem") !== "0", petalTool: ls("orenis_sk_canvas") !== "0", python: ls("orenis_sk_py") !== "0", ask: ls("orenis_sk_ask") !== "0", noAsk: asked, did: did(), tzo: tzo(), rid: uid(), petals: chatPetals.map(p => ({ id: p.id, title: p.title, type: p.type, language: p.language, page: p.page })), petalCtx: petalCtx(), images: ls("orenis_sk_img") !== "0" && imgLeft() > 0, imgCapped: imgLeft() <= 0, instructions: ls("orenis_instr") || "", skill: last.skill || null, search: ls("orenis_sk_web") !== "0", docs: ls("orenis_sk_doc") !== "0" };
     if (ls("orenis_mem") === "1") payload.memory = await memorySnippet();
     let d, attempt = 0;
     for (;;) { // transient failures are retried quietly; the last attempt is a plain request/response, which survives networks that break streaming
@@ -735,7 +770,7 @@ async function submit(text, files, regen = false, skill = null) {
         const r = await fetch(PROXY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, stream: live }), signal: c.signal });
         d = (r.headers.get("content-type") || "").includes("ndjson") ? await readStream(r, th) : await r.json().catch(() => ({}));
         if (d.reply) { if (attempt >= 2 && ls("orenis_live") !== "0") { ls("orenis_live", "0"); $("#skLive").checked = false; toast(T("liveOff", "Live steps were turned off because your network breaks them. You can re-enable them in Settings.")); } break; }
-        if (d.code === "ELIMIT") { syncUsage(d.usage); const lm = new Error(d.limit?.reason === "day" ? T("eDay", "Daily limit reached. It resets {t}.", { t: fmt(new Date(d.limit.reset)) }) : T("eWin", "5-hour limit reached. A slot frees {t}.", { t: fmt(new Date(d.limit?.reset || Date.now())) })); lm.message += d.limit?.cost > 1 ? " " + T("eCost", "Ultra counts as {n} messages.", { n: d.limit.cost }) : ""; lm.code = "ELIMIT"; lm.server = true; throw lm; }
+        if (d.code === "ELIMIT") { syncUsage(d.usage); const lm = new Error(d.limit?.reason === "aurum_day" ? T("eAurumDay", "Aurum Preview daily limit reached ({m}/day). It resets {t}.", { m: d.limit.cap || aurumCap(), t: fmt(new Date(d.limit.reset)) }) : d.limit?.reason === "day" ? T("eDay", "Daily limit reached. It resets {t}.", { t: fmt(new Date(d.limit.reset)) }) : T("eWin", "5-hour limit reached. A slot frees {t}.", { t: fmt(new Date(d.limit?.reset || Date.now())) })); lm.message += d.limit?.cost > 1 ? " " + T("eCost", "Ultra counts as {n} messages.", { n: d.limit.cost }) : ""; lm.code = "ELIMIT"; lm.server = true; throw lm; }
         const er = new Error((d.error || (r.status === 413 ? T("e413", "Those attachments are too large.") : r.status === 429 ? T("e429", "Orenis is busy. Please try again in a few minutes.") : T("eGen", "Orenis couldn't respond right now. Please try again shortly."))) + (d.code ? ` (${d.code})` : ""));
         er.code = d.code || (r.status >= 500 ? "E" + r.status : ""); er.server = d.code !== "ECUT"; throw er;
       } catch (e) {
@@ -747,10 +782,11 @@ async function submit(text, files, regen = false, skill = null) {
     }
     clearTimeout(to); ctl = null; syncUsage(d.usage);
     if (d.images?.length && !d.usage) ls("orenis_imgs", JSON.stringify([...imgTimes(), ...d.images.map(() => Date.now())]));
+    if (curModel === "aurum-preview" && !d.usage) ls("orenis_aurum_hits", JSON.stringify([...aurumTimes(), Date.now()]));
     const imgs = (d.images || []).map(i => ({ mime: i.mime, blob: b64ToBlob(i.data, i.mime) })), mem = (d.memories || []).filter(addFact);
     if (mem.length) toast(T("remembered", "Remembered: {f}", { f: mem[0] }));
     const pr = d.petals?.length ? await applyPetals(cid, d.petals) : { refs: [], last: null }, runs = (d.runs || []).map(r => ({ code: r.code, output: r.output, ok: r.ok, imgs: (r.images || []).map(i => ({ mime: i.mime, blob: b64ToBlob(i.data, i.mime) })) }));
-    const am = { chatId: cid, role: "assistant", text: d.reply, ts: Date.now(), searched: !!d.searched, sources: d.sources || [], docs: d.files || [], imgs, mem, petals: pr.refs, runs, ask: d.ask || null, verified: d.verified || null, steps: th._steps.map(x => ({ t: x.t })), secs: Math.max(1, Math.round((Date.now() - th._t0) / 1000)) };
+    const am = { chatId: cid, role: "assistant", text: d.reply, ts: Date.now(), searched: !!d.searched, sources: d.sources || [], docs: d.files || [], imgs, mem, petals: pr.refs, runs, ask: d.ask || null, verified: d.verified || null, fallback: !!d.fallback, steps: th._steps.map(x => ({ t: x.t })), secs: Math.max(1, Math.round((Date.now() - th._t0) / 1000)) };
     am.id = await tx("messages", "readwrite", o => o.add(am));
     if (pr.last && chatId === cid) { chatPetals = await petalsOf(cid); const np = chatPetals.find(x => x.id === pr.last.id) || pr.last; if (!mobile() || Petals.isOpen()) showPetal(np); $("#cvBtn").hidden = false; }
     if (all.length <= 1) autoTitle(cid, last.text || "", d.reply);
@@ -797,7 +833,7 @@ function syncComposerChrome() {
   b.setAttribute("aria-label", expanded ? "Exit fullscreen" : "Expand composer");
   b.title = expanded ? "Exit fullscreen" : "Expand";
   // Keep New Chat logo + greeting cleanly above the composer if multiline typing grows it
-  if (!expanded && stage?.classList.contains("empty") && feedEl) {
+  if (!expanded && !_mobileMQ.matches && stage?.classList.contains("empty") && feedEl) {
     const extra = Math.max(0, c.offsetHeight - 102);
     feedEl.style.transform = extra > 2 ? `translate3d(0, ${(-extra * 0.55).toFixed(1)}px, 0)` : "";
   } else if (feedEl) {
@@ -842,6 +878,32 @@ $("#expandBtn")?.addEventListener("click", () => setComposerExpanded(!isExpanded
 $("#composerScrim")?.addEventListener("click", () => setComposerExpanded(false));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && isExpanded() && !slashOpen()) { e.preventDefault(); setComposerExpanded(false); } });
 window.addEventListener("resize", () => syncComposerChrome());
+
+const _mobileMQ = matchMedia("(max-width: 767px)");
+let _effortDeskHome = null;
+function syncMobileEffort() {
+  const btn = $("#effortBtn"), menu = $("#menu"), top = document.querySelector(".top"), crow = document.querySelector(".crow");
+  if (!btn || !menu || !top || !crow) return;
+  if (!_effortDeskHome) {
+    _effortDeskHome = document.createComment("effort-desk-home");
+    btn.parentNode.insertBefore(_effortDeskHome, btn);
+  }
+  const titleEl = $("#title");
+  if (_mobileMQ.matches && titleEl) {
+    if (btn.parentNode !== top || btn.previousElementSibling !== titleEl) {
+      titleEl.after(btn);
+      btn.classList.add("in-top");
+    }
+  } else {
+    btn.classList.remove("in-top");
+    if (_effortDeskHome.parentNode && btn.parentNode !== _effortDeskHome.parentNode) {
+      _effortDeskHome.parentNode.insertBefore(btn, _effortDeskHome);
+    }
+  }
+}
+syncMobileEffort();
+_mobileMQ.addEventListener("change", syncMobileEffort);
+
 $("#input").addEventListener("keydown", e => { if (slashKey(e)) return; if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } /* on phones Enter adds a new line; the send button sends */ });
 $("#input").addEventListener("paste", e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } });
 $("#send").onclick = () => busy ? stop() : send();
@@ -854,7 +916,7 @@ addEventListener("drop", e => { e.preventDefault(); dragN = 0; $("#drop").classL
 $("#newChat").onclick = () => openChat(null);
 $("#gear").onclick = () => openSettings(); $("#closeGear").onclick = () => hide("#setModal");
 $("#memTog").onchange = e => ls("orenis_mem", e.target.checked ? "1" : "0");
-$("#lang").onchange = e => { lang = e.target.value; ls("orenis_lang", lang); applyLang(); $("#effortLbl").textContent = effName(effort); renderUsage(); renderOpts(); Petals.relabel(); setView(view); openChat(chatId); };
+$("#lang").onchange = e => { lang = e.target.value; ls("orenis_lang", lang); applyLang(); updModelEffortLabel(); renderUsage(); renderOpts(); Petals.relabel(); setView(view); openChat(chatId); };
 $("#planBadge").onclick = () => show("#planModal"); $("#planOk").onclick = () => { ls("orenis_plan", "free"); hide("#planModal"); };
 
 $("#wipeBtn").onclick = async () => { if (await ask(T("wipeq", "Delete all chats stored on this device? This can't be undone."))) { for (const c of await allChats()) await delChat(c.id); hide("#setModal"); openChat(null); } };
@@ -874,9 +936,106 @@ $("#plusBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect()
   { icon: "petal", label: T("addPetal", "Add a Petal as input"), fn: openPicker },
   { icon: "plus", label: T("newPetal", "New blank Petal"), fn: () => makePetal({ title: T("cvNew", "New Petal"), type: "html", content: Petals.starter("html") }) }
   ], r.left, r.top, true); };
-$("#effortLbl").textContent = effName(effort);
-$("#effortBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); showCtx([{ head: T("effort", "Reasoning effort") },
-  ...EFF.map(([id, k, en, dk, den]) => ({ icon: "bolt", label: T(k, en), desc: T(dk, den), on: effort === id, fn: () => { effort = id; ls("orenis_effort", id); $("#effortLbl").textContent = effName(id); } }))], r.right - 240, r.top, true); };
+let _mpCloseT = null, _mpSubT = null;
+function hideModelPop() {
+  const pop = $("#modelPop");
+  if (!pop || pop.hidden) return;
+  pop.classList.remove("is-open");
+  pop.classList.add("is-closing");
+  clearTimeout(_mpCloseT);
+  _mpCloseT = setTimeout(() => { pop.hidden = true; pop.classList.remove("is-closing", "from-above"); }, 220);
+}
+function openModelPop(btn) {
+  const pop = $("#modelPop");
+  if (!pop) return;
+  if (!pop.hidden && pop.classList.contains("is-open")) { hideModelPop(); return; }
+  clearTimeout(_mpCloseT);
+  pop.innerHTML = "";
+  pop.append(el("div", "mpop-head", T("model", "Model")));
+  MODELS.forEach(m => {
+    const b = el("button", "mpop-item" + (m.id === curModel ? " on" : "") + (m.id === "aurum-preview" ? " is-aurum" : ""));
+    b.type = "button";
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(m.id === curModel));
+    const ico = el("span", "mpop-ic"); ico.append(svg(m.icon));
+    const txt = el("span", "mpop-txt"); const desc = m.id === "aurum-preview" ? `${T(m.descKey, m.descEn)} · ${T("aurumLeft", "{n}/{m} left today", { n: aurumLeft(), m: aurumCap() })}` : T(m.descKey, m.descEn); txt.append(el("b", "", m.name), el("small", "", desc));
+    b.append(ico, txt);
+    if (m.id === curModel) b.append(svg("check", "icon mpop-chk"));
+    b.onclick = () => { setModel(m.id); if (m.id === "aurum-preview") triggerAurumGlow(); hideModelPop(); };
+    pop.append(b);
+  });
+  pop.append(el("div", "mpop-sep"));
+  const wrap = el("div", "mpop-trig-wrap");
+  const trig = el("button", "mpop-item mpop-trig");
+  trig.type = "button";
+  trig.setAttribute("aria-haspopup", "menu");
+  const tIco = el("span", "mpop-ic"); tIco.append(svg("bolt"));
+  const tTxt = el("span", "mpop-txt"); tTxt.append(el("b", "", T("effort", "Reasoning effort")));
+  const tVal = el("span", "mpop-val", effName(effort));
+  const chev = svg("down", "icon mpop-chev"); chev.style.transform = "rotate(-90deg)";
+  trig.append(tIco, tTxt, tVal, chev);
+
+  const sub = el("div", "mpop-sub");
+  sub.setAttribute("role", "menu");
+  sub.append(el("div", "mpop-head", T("effort", "Reasoning effort")));
+  EFF.forEach(([id, k, en, dk, den]) => {
+    const eb = el("button", "mpop-item" + (effort === id ? " on" : ""));
+    eb.type = "button";
+    eb.setAttribute("role", "menuitemradio");
+    eb.setAttribute("aria-checked", String(effort === id));
+    const eTxt = el("span", "mpop-txt"); eTxt.append(el("b", "", T(k, en)), el("small", "", T(dk, den)));
+    eb.append(eTxt);
+    if (effort === id) eb.append(svg("check", "icon mpop-chk"));
+    eb.onclick = () => { effort = id; ls("orenis_effort", id); updModelEffortLabel(); hideModelPop(); };
+    sub.append(eb);
+  });
+
+  const openSub = () => {
+    clearTimeout(_mpSubT);
+    const pr = pop.getBoundingClientRect();
+    sub.classList.toggle("on-right", pr.left < 260);
+    sub.classList.toggle("bottom-align", !pop.classList.contains("from-above") || pr.bottom > innerHeight - 220);
+    wrap.classList.add("is-sub-open");
+    trig.classList.add("is-sub-open");
+    chev.style.transform = "";
+  };
+  const closeSubSoon = () => {
+    clearTimeout(_mpSubT);
+    _mpSubT = setTimeout(() => { wrap.classList.remove("is-sub-open"); trig.classList.remove("is-sub-open"); chev.style.transform = "rotate(-90deg)"; }, 150);
+  };
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (canHover) {
+    wrap.addEventListener("pointerenter", openSub);
+    wrap.addEventListener("pointerleave", closeSubSoon);
+
+  }
+  trig.onclick = ev => {
+    ev.stopPropagation();
+    if (wrap.classList.contains("is-sub-open")) {
+      wrap.classList.remove("is-sub-open"); trig.classList.remove("is-sub-open"); chev.style.transform = "rotate(-90deg)";
+    } else openSub();
+  };
+  wrap.append(trig, sub);
+  pop.append(wrap);
+
+  // Position anchored to #effortBtn (above in desktop composer, below in mobile header)
+  const r = btn.getBoundingClientRect();
+  const above = !btn.classList.contains("in-top") && r.top > 260;
+  pop.classList.remove("is-closing", "is-open");
+  pop.classList.toggle("from-above", !above);
+  pop.hidden = false;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = Math.max(10, Math.min(r.right - pw, innerWidth - pw - 10));
+  let top = above ? Math.max(10, r.top - ph - 8) : Math.min(innerHeight - ph - 10, r.bottom + 8);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  pop.getBoundingClientRect();
+  pop.classList.add("is-open");
+}
+updModelEffortLabel();
+$("#effortBtn").onclick = e => { e.stopPropagation(); hideCtx(); openModelPop(e.currentTarget); };
+addEventListener("pointerdown", e => { if (!e.target.closest("#modelPop") && !e.target.closest("#effortBtn")) hideModelPop(); }, true);
+addEventListener("keydown", e => { if (e.key === "Escape") hideModelPop(); });
 $("#input").value = ls("orenis_draft") || ""; autosize(); updSend(); $("#input").addEventListener("input", () => ls("orenis_draft", $("#input").value)); // unsent text survives a reload
 addEventListener("offline", () => toast(T("offline", "You're offline"))); addEventListener("online", () => toast(T("online", "Back online")));
 addEventListener("pointerdown", e => { if (!e.target.closest("#ctx")) hideCtx(); }, true);
@@ -1041,6 +1200,24 @@ function renderOpts() {
   [["en", "English", "EN"], ["ko", "한국어", "KO"], ["es", "Español", "ES"]].forEach(([id, name, code]) => { const b = el("button", "opt" + (lang === id ? " on" : "")); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", lang === id); b.append(el("span", "optc", code), el("b", "", name)); b.onclick = () => { $("#lang").value = id; $("#lang").dispatchEvent(new Event("change")); }; lb.append(b); });
   const tb = $("#themeOpts"), cur = document.documentElement.dataset.theme; tb.innerHTML = "";
   [["light", "sun", T("thLight", "Light")], ["dark", "moon", T("thDark", "Dark")]].forEach(([id, ico, name]) => { const b = el("button", "opt" + (cur === id ? " on" : "")), c = el("span", "optc"); c.append(svg(ico)); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", cur === id); b.append(c, el("b", "", name)); b.onclick = () => setTheme(id); tb.append(b); });
+  const bb = $("#bgOpts");
+  if (bb) {
+    const curBg = document.documentElement.dataset.bg || "mist";
+    bb.innerHTML = "";
+    const L = {
+      en: { mist: "Silk Mist", aurora: "Aurora", starfall: "Starfall", plain: "Plain" },
+      ko: { mist: "실크 미스트", aurora: "오로라", starfall: "별똥별", plain: "기본" },
+      es: { mist: "Bruma", aurora: "Aurora", starfall: "Estrellas", plain: "Simple" }
+    }[lang] || { mist: "Silk Mist", aurora: "Aurora", starfall: "Starfall", plain: "Plain" };
+    [["mist", "SM", L.mist], ["aurora", "AU", L.aurora], ["starfall", "SF", L.starfall], ["plain", "PL", L.plain]].forEach(([id, code, name]) => {
+      const b = el("button", "opt" + (curBg === id ? " on" : ""));
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", curBg === id);
+      b.append(el("span", "optc", code), el("b", "", name));
+      b.onclick = () => setBg(id);
+      bb.append(b);
+    });
+  }
 }
 function renderPrev() { // the mode form previews the card it will become
   const box = $("#mPrev"); box.innerHTML = ""; const b = el("div", "mcard on");
@@ -1053,6 +1230,28 @@ function openSettings(tab = "gen") {
 }
 $("#cvBtn").onclick = () => { if (Petals.isOpen()) Petals.close(); else if (chatPetals.length) openPetal(chatPetals[0]); };
 $("#mName").addEventListener("input", renderPrev); $("#mIns").addEventListener("input", renderPrev);
+function updModelEffortLabel() {
+  const m = modelOf(curModel), lbl = $("#effortLbl"), btn = $("#effortBtn");
+  if (lbl) lbl.textContent = `${m.short} (${effName(effort)})`;
+  if (btn) btn.classList.toggle("is-aurum", m.id === "aurum-preview");
+}
+let _aurumT = null;
+function triggerAurumGlow() {
+  const c = document.querySelector(".composer");
+  if (!c) return;
+  c.classList.remove("aurum-flash");
+  void c.offsetWidth; // restart animation cleanly even on repeated selections
+  c.classList.add("aurum-flash");
+  clearTimeout(_aurumT);
+  _aurumT = setTimeout(() => c.classList.remove("aurum-flash"), 1700);
+}
+function setModel(id, save = true) {
+  const m = modelOf(id);
+  curModel = m.id;
+  if (save) ls("orenis_model", curModel);
+  updModelEffortLabel();
+}
+setModel(curModel, false);
 $("#modeBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); showCtx([...allModes().map(m => ({ icon: m.icon, label: modeName(m), desc: modeDesc(m), on: m.id === curMode, fn: () => setMode(m.id) })), { icon: "sliders", label: T("manageModes", "Manage modes…"), fn: () => openSettings("modes") }], r.left, r.bottom + 6); };
 $("#factAdd").onclick = () => { if (addFact($("#factIn").value)) $("#factIn").value = ""; };
 $("#factIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#factAdd").click(); });
@@ -1125,4 +1324,250 @@ if (window.visualViewport) visualViewport.addEventListener("resize", () => { // 
   await openChat(null);
   deepLink();
   if (!ls("orenis_name")) show("#nameModal"); else if (!ls("orenis_plan")) show("#planModal");
+})();
+
+
+/* ---------- Holiday Snowfall + Brushable Snow Pile on Prompt Bar ---------- */
+(function initSnow() {
+  const cv = document.getElementById("snowCanvas");
+  const tog = document.getElementById("skSnow");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let enabled = ls("orenis_snow") !== "0";
+  let raf = 0, flakes = [], puffs = [], W = 0, H = 0, dpr = 1;
+
+  // Snow drift heightmap along the top edge of .composer
+  const STEP = 4, MAX_PILE = 16;
+  let pile = new Float32Array(0);
+  let lastRectW = 0;
+
+  const ensurePile = (w) => {
+    const n = Math.max(8, Math.ceil(w / STEP));
+    if (pile.length !== n) {
+      const next = new Float32Array(n);
+      if (pile.length && lastRectW) {
+        for (let i = 0; i < n; i++) {
+          const oldI = Math.min(pile.length - 1, Math.floor((i / n) * pile.length));
+          next[i] = pile[oldI];
+        }
+      }
+      pile = next;
+      lastRectW = w;
+    }
+  };
+
+  const addSnow = (normX, amount) => {
+    const n = pile.length;
+    if (!n) return;
+    const c = Math.max(0, Math.min(n - 1, Math.floor(normX * n)));
+    const spread = 3;
+    for (let dx = -spread; dx <= spread; dx++) {
+      const idx = c + dx;
+      if (idx < 0 || idx >= n) continue;
+      const w = Math.cos((dx / (spread + 1)) * (Math.PI / 2));
+      pile[idx] = Math.min(MAX_PILE, pile[idx] + amount * w * w);
+    }
+  };
+
+  const smoothPile = () => {
+    const n = pile.length;
+    for (let i = 1; i < n - 1; i++) {
+      const avg = (pile[i - 1] + pile[i] * 2 + pile[i + 1]) * 0.25;
+      if (Math.abs(avg - pile[i]) > 0.35) pile[i] += (avg - pile[i]) * 0.14;
+    }
+  };
+
+  const getComposerRect = () => {
+    const el = document.querySelector(".composer");
+    if (!el || el.classList.contains("is-expanded") || document.body.classList.contains("composer-open")) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 100 || r.height < 20 || r.bottom < 0 || r.top > H) return null;
+    return r;
+  };
+
+  const brushAt = (px, py) => {
+    if (!enabled || reduce.matches || !pile.length) return;
+    const r = getComposerRect();
+    if (!r) return;
+    const pad = 22;
+    if (px < r.left - 18 || px > r.right + 18) return;
+    if (py < r.top - 40 || py > r.top + 32) return;
+    const innerL = r.left + pad, innerW = Math.max(10, r.width - pad * 2);
+    const radiusPx = 38;
+    const n = pile.length;
+    let brushed = 0;
+    for (let i = 0; i < n; i++) {
+      const x = innerL + (i / Math.max(1, n - 1)) * innerW;
+      const dist = Math.abs(x - px);
+      if (dist < radiusPx && pile[i] > 0.05) {
+        const strength = 1 - dist / radiusPx;
+        const removed = Math.min(pile[i], pile[i] * (0.45 + strength * 0.55));
+        pile[i] -= removed;
+        brushed += removed;
+      }
+    }
+    if (brushed > 0.45 && puffs.length < 70) {
+      const count = Math.min(6, Math.max(2, Math.round(brushed / 2.5)));
+      for (let k = 0; k < count; k++) {
+        puffs.push({
+          x: px + (Math.random() - 0.5) * 28,
+          y: r.top - Math.random() * 6,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -0.9 - Math.random() * 1.6,
+          r: 1.2 + Math.random() * 2.1,
+          life: 1,
+        });
+      }
+    }
+  };
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const target = Math.min(96, Math.max(36, Math.round((W * H) / 16500)));
+    while (flakes.length < target) flakes.push(makeFlake(true));
+    if (flakes.length > target) flakes.length = target;
+  };
+
+  const makeFlake = (randY = false) => {
+    const depth = Math.random();
+    return {
+      x: Math.random() * (W || window.innerWidth),
+      y: randY ? Math.random() * (H || window.innerHeight) : -10 - Math.random() * 40,
+      r: 0.9 + depth * 2.4,
+      vy: 0.38 + depth * 1.0,
+      vx: (Math.random() - 0.5) * 0.25,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.25 + depth * 0.55,
+      alpha: 0.28 + depth * 0.48,
+      depth,
+    };
+  };
+
+  const drawPile = (r, dark) => {
+    const pad = 22;
+    const innerL = r.left + pad, innerW = Math.max(10, r.width - pad * 2);
+    ensurePile(innerW);
+    const n = pile.length;
+    let hasAny = false;
+    for (let i = 0; i < n; i++) { if (pile[i] > 0.12) { hasAny = true; break; } }
+    if (!hasAny) return;
+    smoothPile();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(innerL, r.top + 1);
+    for (let i = 0; i < n; i++) {
+      // Taper smoothly to zero at both rounded corners
+      const edge = Math.min(i / 6, (n - 1 - i) / 6, 1);
+      const h = pile[i] * Math.sin(edge * Math.PI * 0.5);
+      const x = innerL + (i / (n - 1)) * innerW;
+      const y = r.top + 1 - h;
+      if (i === 0) ctx.lineTo(x, y);
+      else {
+        const px = innerL + ((i - 1) / (n - 1)) * innerW;
+        const pe = Math.min((i - 1) / 6, (n - i) / 6, 1);
+        const py = r.top + 1 - pile[i - 1] * Math.sin(pe * Math.PI * 0.5);
+        ctx.quadraticCurveTo(px, py, (px + x) * 0.5, (py + y) * 0.5);
+      }
+    }
+    ctx.lineTo(innerL + innerW, r.top + 1);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, r.top - MAX_PILE, 0, r.top + 2);
+    if (dark) {
+      grad.addColorStop(0, "rgba(255,255,255,0.96)");
+      grad.addColorStop(0.65, "rgba(226,232,255,0.90)");
+      grad.addColorStop(1, "rgba(196,204,242,0.72)");
+    } else {
+      grad.addColorStop(0, "rgba(255,255,255,0.98)");
+      grad.addColorStop(0.7, "rgba(244,243,255,0.95)");
+      grad.addColorStop(1, "rgba(210,206,242,0.78)");
+    }
+    ctx.fillStyle = grad;
+    ctx.shadowColor = dark ? "rgba(160,175,255,0.28)" : "rgba(108,99,255,0.16)";
+    ctx.shadowBlur = dark ? 8 : 5;
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const tick = (t) => {
+    if (!enabled || reduce.matches) { raf = 0; return; }
+    ctx.clearRect(0, 0, W, H);
+    const dark = document.documentElement.dataset.theme === "dark";
+    const sec = t * 0.0005;
+    const compRect = getComposerRect();
+    const pad = 22;
+
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(sec + f.phase) * f.sway * 0.45;
+
+      // Deposit flake when landing on the prompt bar's top edge
+      if (compRect && f.y >= compRect.top - 1 && f.y <= compRect.top + 6 && f.x >= compRect.left + pad && f.x <= compRect.right - pad) {
+        ensurePile(Math.max(10, compRect.width - pad * 2));
+        addSnow((f.x - (compRect.left + pad)) / Math.max(10, compRect.width - pad * 2), 0.75 + f.depth * 1.15);
+        Object.assign(f, makeFlake(false));
+      } else if (f.y > H + 12) {
+        Object.assign(f, makeFlake(false));
+      }
+      if (f.x < -12) f.x = W + 10;
+      else if (f.x > W + 12) f.x = -10;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = dark
+        ? `rgba(240,244,255,${f.alpha.toFixed(2)})`
+        : `rgba(148,142,214,${(f.alpha * 0.52).toFixed(2)})`;
+      ctx.fill();
+    }
+
+    if (compRect) drawPile(compRect, dark);
+
+    // Brushed snow puff particles
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.vx *= 0.96;
+      p.life -= 0.032;
+      if (p.life <= 0) { puffs.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      ctx.fillStyle = dark
+        ? `rgba(255,255,255,${(p.life * 0.85).toFixed(2)})`
+        : `rgba(200,196,240,${(p.life * 0.78).toFixed(2)})`;
+      ctx.fill();
+    }
+
+    raf = requestAnimationFrame(tick);
+  };
+
+  const apply = (on) => {
+    enabled = !!on;
+    ls("orenis_snow", enabled ? "1" : "0");
+    if (tog) tog.checked = enabled;
+    cv.classList.toggle("on", enabled && !reduce.matches);
+    if (enabled && !reduce.matches) {
+      resize();
+      if (!raf) raf = requestAnimationFrame(tick);
+    } else {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      pile.fill(0);
+      puffs.length = 0;
+      ctx.clearRect(0, 0, W, H);
+    }
+  };
+
+  if (tog) tog.onchange = (e) => apply(e.target.checked);
+  window.addEventListener("pointermove", (e) => brushAt(e.clientX, e.clientY), { passive: true });
+  window.addEventListener("pointerdown", (e) => brushAt(e.clientX, e.clientY), { passive: true });
+  window.addEventListener("resize", () => { if (enabled) resize(); });
+  reduce.addEventListener?.("change", () => apply(enabled));
+  apply(enabled);
 })();
